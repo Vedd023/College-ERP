@@ -241,15 +241,15 @@ const AttendanceModule = (() => {
     container.innerHTML = `
       <div class="stats-grid mb-2">
         <div class="stat-card">
-          <div class="stat-icon blue">📅</div>
+          <div class="stat-icon blue">${Icons.get('attendance',20)}</div>
           <div class="stat-info"><h4>${overallPct}%</h4><p>Overall Attendance</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon green">✓</div>
+          <div class="stat-icon green">${Icons.get('check',18)}</div>
           <div class="stat-info"><h4>${totalPresent}</h4><p>Classes Attended</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon red">✕</div>
+          <div class="stat-icon red">${Icons.get('close',18)}</div>
           <div class="stat-info"><h4>${attendance.length - totalPresent}</h4><p>Classes Missed</p></div>
         </div>
       </div>

@@ -10,7 +10,32 @@ const HeatmapsModule = (() => {
     const container = document.getElementById('heatmapsContent');
     if (!container) return;
 
+    if (user.role === 'student') {
+      await renderStudentView(container, user);
+      return;
+    }
     await renderView(container);
+  }
+
+  /** Students only ever see their own attendance heatmap (no picker). */
+  async function renderStudentView(container, user) {
+    container.innerHTML = '<div class="card">' + Utils.stateHTML({ type: 'loading', title: 'Loading your heatmap…' }) + '</div>';
+    try {
+      const student = await Store.getItemById('students', user.linkedId);
+      const attendance = await Store.queryWhere('attendance', 'studentId', '==', user.linkedId);
+      container.innerHTML = `<div class="card">
+        <div class="card-header">
+          <div><h3>${Utils.escapeHtml(student ? student.name : (user.name || 'Your'))}'s Attendance Heatmap</h3>
+          <p>Last 26 weeks of attendance activity</p></div>
+        </div>
+        <div id="heatmapViewer"></div>
+      </div>`;
+      Heatmap.render('heatmapViewer', attendance, { title: 'Attendance Activity', weeks: 26 });
+    } catch (err) {
+      container.innerHTML = '<div class="card">' + Utils.stateHTML({ type: 'error', title: 'Could not load your heatmap', message: 'Please try again.', actionLabel: 'Retry', actionAttrs: 'id="retryHeatmap"' }) + '</div>';
+      const retry = document.getElementById('retryHeatmap');
+      if (retry) retry.addEventListener('click', () => renderStudentView(container, user));
+    }
   }
 
   async function renderView(container) {
@@ -95,7 +120,7 @@ const HeatmapsModule = (() => {
         viewer.innerHTML = `
           <div id="heatmapInner"></div>
           <div class="empty-state" style="margin-top: 16px; padding: 24px;">
-            <div class="icon" style="color: var(--danger);">⚠️</div>
+            <div class="state-icon" style="color: var(--danger);">${Icons.get('alert', 26)}</div>
             <p style="color: var(--danger); font-weight: 600;">The user has not logged in long time.</p>
             ${lastLoginDate ? `<p style="font-size: 0.8rem; color: var(--text-secondary);">Last seen: ${Utils.formatDate(lastLoginDate.toISOString().split('T')[0])}</p>` : '<p style="font-size: 0.8rem; color: var(--text-secondary);">Never logged in</p>'}
           </div>

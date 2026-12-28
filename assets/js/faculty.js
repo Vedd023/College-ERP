@@ -17,14 +17,14 @@ const FacultyModule = (() => {
     tbody.innerHTML = faculty.map(f => `
       <tr>
         <td>${f.facultyId}</td>
-        <td><a href="#" onclick="FacultyModule.viewProfile('${f.id}');return false">${f.name}</a></td>
+        <td><button type="button" class="link-btn" onclick="FacultyModule.viewProfile('${f.id}')">${f.name}</button></td>
         <td>${f.department}</td>
         <td>${f.email}</td>
         <td>${(f.subjects || []).map(s => `<span class="badge badge-info" style="margin:2px">${s}</span>`).join(' ') || '—'}</td>
         <td>
-          <button class="btn-icon btn-sm" onclick="FacultyModule.viewProfile('${f.id}')" title="View">👁️</button>
-          <button class="btn-icon btn-sm" onclick="FacultyModule.openEditModal('${f.id}')" title="Edit">✏️</button>
-          <button class="btn-icon btn-sm" onclick="FacultyModule.confirmDelete('${f.id}')" title="Delete">🗑️</button>
+          <button class="btn-icon btn-sm" onclick="FacultyModule.viewProfile('${f.id}')" title="View">${Icons.get('eye',15)}</button>
+          <button class="btn-icon btn-sm" onclick="FacultyModule.openEditModal('${f.id}')" title="Edit">${Icons.get('edit',15)}</button>
+          <button class="btn-icon btn-sm" onclick="FacultyModule.confirmDelete('${f.id}')" title="Delete">${Icons.get('trash',15)}</button>
         </td>
       </tr>
     `).join('') || '<tr><td colspan="6" class="text-center">No faculty found</td></tr>';
@@ -47,8 +47,8 @@ const FacultyModule = (() => {
           <td>${f.facultyId}</td><td>${f.name}</td><td>${f.department}</td><td>${f.email}</td>
           <td>${(f.subjects || []).map(s => `<span class="badge badge-info" style="margin:2px">${s}</span>`).join(' ') || '—'}</td>
           <td>
-            <button class="btn-icon btn-sm" onclick="FacultyModule.openEditModal('${f.id}')">✏️</button>
-            <button class="btn-icon btn-sm" onclick="FacultyModule.confirmDelete('${f.id}')">🗑️</button>
+            <button class="btn-icon btn-sm" onclick="FacultyModule.openEditModal('${f.id}')">${Icons.get('edit',15)}</button>
+            <button class="btn-icon btn-sm" onclick="FacultyModule.confirmDelete('${f.id}')">${Icons.get('trash',15)}</button>
           </td>
         </tr>
       `).join('') || '<tr><td colspan="6" class="text-center">No faculty found</td></tr>';
@@ -166,15 +166,15 @@ const FacultyModule = (() => {
     content.innerHTML = `
       <div class="stats-grid" style="margin-bottom:16px">
         <div class="stat-card">
-          <div class="stat-icon purple">👩‍🏫</div>
+          <div class="stat-icon purple">${Icons.get('faculty',20)}</div>
           <div class="stat-info"><h4>${fac.facultyId}</h4><p>Faculty ID</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon blue">📚</div>
+          <div class="stat-icon blue">${Icons.get('courses',20)}</div>
           <div class="stat-info"><h4>${(fac.subjects || []).length}</h4><p>Subjects</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon green">🏢</div>
+          <div class="stat-icon green">${Icons.get('faculty',20)}</div>
           <div class="stat-info"><h4>${fac.department}</h4><p>Dept</p></div>
         </div>
       </div>

@@ -27,16 +27,16 @@ const StudentsModule = (() => {
     tbody.innerHTML = students.map(s => `
       <tr>
         <td>${s.studentId}</td>
-        <td><a href="#" onclick="StudentsModule.viewProfile('${s.id}');return false">${s.name}</a></td>
+        <td><button type="button" class="link-btn" onclick="StudentsModule.viewProfile('${s.id}')">${s.name}</button></td>
         <td>${s.course}</td>
         <td>${s.semester}</td>
         <td>${s.email}</td>
         <td>${s.phone}</td>
         <td>
-          <button class="btn-icon btn-sm" onclick="StudentsModule.viewProfile('${s.id}')" title="View">👁</button>
+          <button class="btn-icon btn-sm" onclick="StudentsModule.viewProfile('${s.id}')" title="View">${Icons.get('eye',15)}</button>
           ${isAdmin ? `
-            <button class="btn-icon btn-sm" onclick="StudentsModule.openEditModal('${s.id}')" title="Edit">✏️</button>
-            <button class="btn-icon btn-sm" onclick="StudentsModule.confirmDelete('${s.id}')" title="Delete">🗑️</button>
+            <button class="btn-icon btn-sm" onclick="StudentsModule.openEditModal('${s.id}')" title="Edit">${Icons.get('edit',15)}</button>
+            <button class="btn-icon btn-sm" onclick="StudentsModule.confirmDelete('${s.id}')" title="Delete">${Icons.get('trash',15)}</button>
           ` : ''}
         </td>
       </tr>
@@ -190,15 +190,15 @@ const StudentsModule = (() => {
     profileContent.innerHTML = `
       <div class="stats-grid" style="margin-bottom:16px">
         <div class="stat-card">
-          <div class="stat-icon blue">📅</div>
+          <div class="stat-icon blue">${Icons.get('attendance',20)}</div>
           <div class="stat-info"><h4>${attPct}%</h4><p>Attendance</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon green">📝</div>
+          <div class="stat-icon green">${Icons.get('grades',20)}</div>
           <div class="stat-info"><h4>${grades.length}</h4><p>Grades</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon orange">💰</div>
+          <div class="stat-icon orange">${Icons.get('fees',20)}</div>
           <div class="stat-info">
             <h4>${latestFee ? `<span class="badge badge-${latestFee.status === 'paid' ? 'success' : latestFee.status === 'partial' ? 'warning' : 'danger'}">${latestFee.status}</span>` : 'N/A'}</h4>
             <p>Fee Status</p>

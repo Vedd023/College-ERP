@@ -164,5 +164,20 @@ const Auth = (() => {
     return true;
   }
 
-  return { currentUser, hasRole, getBasePath, loginWithEmail, loginWithId, forgotPassword, loginWithGoogle, register, completeGoogleProfile, adminCreateAccount, logout, guard };
+  /** Change password for the signed-in email/password account */
+  async function changePassword(currentPassword, newPassword) {
+    const user = auth.currentUser;
+    if (!user) throw new Error('You are not signed in.');
+    const hasPassword = (user.providerData || []).some(p => p.providerId === 'password');
+    if (!hasPassword) throw new Error('This account uses Google Sign-In. Manage your password with Google.');
+    if (!currentPassword) throw new Error('Enter your current password.');
+    if (!newPassword || newPassword.length < 6) throw new Error('New password must be at least 6 characters.');
+    if (currentPassword === newPassword) throw new Error('New password must be different from the current password.');
+    const credential = firebase.auth.EmailAuthProvider.credential(user.email, currentPassword);
+    await user.reauthenticateWithCredential(credential);
+    await user.updatePassword(newPassword);
+    return true;
+  }
+
+  return { currentUser, hasRole, getBasePath, loginWithEmail, loginWithId, forgotPassword, loginWithGoogle, register, completeGoogleProfile, adminCreateAccount, changePassword, logout, guard };
 })();

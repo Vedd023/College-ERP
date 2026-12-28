@@ -27,8 +27,8 @@ const CoursesModule = (() => {
         <td>${c.name}</td><td>${c.credits}</td><td>${c.semester}</td><td>${c.department}</td>
         <td>${fac ? fac.name : '—'}</td>
         <td>${isAdmin ? `
-          <button class="btn-icon btn-sm" onclick="CoursesModule.openEditModal('${c.id}')">✏️</button>
-          <button class="btn-icon btn-sm" onclick="CoursesModule.deleteCourse('${c.id}')">🗑️</button>
+          <button class="btn-icon btn-sm" onclick="CoursesModule.openEditModal('${c.id}')">${Icons.get('edit',15)}</button>
+          <button class="btn-icon btn-sm" onclick="CoursesModule.deleteCourse('${c.id}')">${Icons.get('trash',15)}</button>
         ` : '—'}</td>
       </tr>`;
     }).join('') || '<tr><td colspan="7" class="text-center">No courses found</td></tr>';
@@ -51,7 +51,7 @@ const CoursesModule = (() => {
       tbody.innerHTML = courses.map(c => {
         const fac = faculty.find(f => f.id === c.facultyId);
         return `<tr><td><span class="badge badge-neutral">${c.code}</span></td><td>${c.name}</td><td>${c.credits}</td><td>${c.semester}</td><td>${c.department}</td><td>${fac ? fac.name : '—'}</td>
-        <td>${isAdmin ? `<button class="btn-icon btn-sm" onclick="CoursesModule.openEditModal('${c.id}')">✏️</button><button class="btn-icon btn-sm" onclick="CoursesModule.deleteCourse('${c.id}')">🗑️</button>` : '—'}</td></tr>`;
+        <td>${isAdmin ? `<button class="btn-icon btn-sm" onclick="CoursesModule.openEditModal('${c.id}')">${Icons.get('edit',15)}</button><button class="btn-icon btn-sm" onclick="CoursesModule.deleteCourse('${c.id}')">${Icons.get('trash',15)}</button>` : '—'}</td></tr>`;
       }).join('') || '<tr><td colspan="7" class="text-center">No courses found</td></tr>';
     }));
   }

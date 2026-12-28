@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Notices | EduNexus ERP</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body data-auto-heading="false">
+  <div class="app-layout">
+    <div class="main-content">
+      <main class="page-content">
+        <div class="page-heading">
+          <div>
+            <h1>Notices</h1>
+            <p>Announcements for the campus community.</p>
+          </div>
+          <div id="noticeActions"></div>
+        </div>
+        <div id="noticesList" class="notice-page-list" aria-live="polite"></div>
+      </main>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase-config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script>
+    (function () {
+      const list = document.getElementById('noticesList');
+      const actions = document.getElementById('noticeActions');
+      const esc = Utils.escapeHtml;
+
+      function renderEmpty(msg) {
+        list.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'empty', title: 'No notices yet', message: msg || 'New announcements will appear here.' })}</div>`;
+      }
+
+      function renderNotices(notices) {
+        if (!notices.length) return renderEmpty();
+        list.innerHTML = notices.map(n => {
+          const when = n.createdAt ? Utils.formatDateTime(n.createdAt) : '';
+          const audience = !n.audienceType || n.audienceType === 'all'
+            ? 'Everyone'
+            : (n.audienceType === 'course' ? `Course: ${n.audienceValue || '—'}` : `Semester: ${n.audienceValue || '—'}`);
+          const body = esc(n.body || n.message || '').replace(/\n/g, '<br>');
+          return `<article class="card notice-card">
+            <div class="notice-card-head">
+              <span class="badge badge-info">${esc(audience)}</span>
+              ${when ? `<time class="small muted">${esc(when)}</time>` : ''}
+            </div>
+            <h3>${esc(n.title || 'Notice')}</h3>
+            <p>${body}</p>
+            <div class="small muted">Posted by ${esc(n.authorName || 'Administration')}</div>
+          </article>`;
+        }).join('');
+      }
+
+      async function loadNotices() {
+        list.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'loading', title: 'Loading notices…' })}</div>`;
+        try {
+          const snap = await db.collection('notices').limit(60).get();
+          const notices = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
+            const ta = a.createdAt && a.createdAt.toDate ? a.createdAt.toDate().getTime() : 0;
+            const tb = b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().getTime() : 0;
+            return tb - ta;
+          });
+          renderNotices(notices);
+        } catch (err) {
+          list.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'error', title: 'Could not load notices', message: 'Please check your connection and try again.', actionLabel: 'Retry', actionAttrs: 'id="retryNotices"' })}</div>`;
+          const retry = document.getElementById('retryNotices');
+          if (retry) retry.addEventListener('click', loadNotices);
+        }
+      }
+
+      Auth.guard([]).then(user => {
+        if (!user) return;
+        Sidebar.init();
+        loadNotices();
+      });
+    })();
+  </script>
+</body>
+
+</html>

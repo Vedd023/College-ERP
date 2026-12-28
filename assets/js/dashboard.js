@@ -58,19 +58,19 @@ const DashboardModule = (() => {
     container.innerHTML = `
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-icon blue">🎓</div>
+          <div class="stat-icon blue">${Icons.get('cap',20)}</div>
           <div class="stat-info"><h4>${students.length}</h4><p>Total Students</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon purple">👩‍🏫</div>
+          <div class="stat-icon purple">${Icons.get('faculty',20)}</div>
           <div class="stat-info"><h4>${faculty.length}</h4><p>Total Faculty</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon green">📚</div>
+          <div class="stat-icon green">${Icons.get('courses',20)}</div>
           <div class="stat-info"><h4>${courses.length}</h4><p>Total Courses</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon orange">📅</div>
+          <div class="stat-icon orange">${Icons.get('attendance',20)}</div>
           <div class="stat-info"><h4>${attendancePct}%</h4><p>Avg Attendance</p></div>
         </div>
       </div>
@@ -232,15 +232,15 @@ const DashboardModule = (() => {
     container.innerHTML = `
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-icon purple">🆔</div>
+          <div class="stat-icon purple">${Icons.get('faculty',20)}</div>
           <div class="stat-info"><h4>${facultyProfile ? facultyProfile.facultyId : '—'}</h4><p>Faculty ID</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon blue">📚</div>
+          <div class="stat-icon blue">${Icons.get('courses',20)}</div>
           <div class="stat-info"><h4>${myCourses.length}</h4><p>Assigned Subjects</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon green">📝</div>
+          <div class="stat-icon green">${Icons.get('grades',20)}</div>
           <div class="stat-info"><h4><a href="grades.html" style="color:inherit">Submit →</a></h4><p>Grade Submission</p></div>
         </div>
       </div>
@@ -277,15 +277,15 @@ const DashboardModule = (() => {
     container.innerHTML = `
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-icon blue">📅</div>
+          <div class="stat-icon blue">${Icons.get('attendance',20)}</div>
           <div class="stat-info"><h4>${attendancePct}%</h4><p>Attendance</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon green">📝</div>
+          <div class="stat-icon green">${Icons.get('grades',20)}</div>
           <div class="stat-info"><h4>${grades.length}</h4><p>Grades Recorded</p></div>
         </div>
         <div class="stat-card">
-          <div class="stat-icon orange">💰</div>
+          <div class="stat-icon orange">${Icons.get('fees',20)}</div>
           <div class="stat-info"><h4>${statusBadge}</h4><p>Fee Status</p></div>
         </div>
       </div>

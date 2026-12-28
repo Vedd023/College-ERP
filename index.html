@@ -1,59 +1,99 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <link rel="icon" type="image/svg+xml" href="assets/img/favicon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="College ERP System — Login">
-  <title>Login | EduNexus ERP</title>
+  <meta name="description" content="EduNexus College ERP — Sign in">
+  <title>Sign in | EduNexus ERP</title>
   <link rel="stylesheet" href="assets/css/styles.css">
 </head>
+
 <body>
-  <div class="login-page">
-    <div class="login-card">
-      <div class="brand" style="display:flex;flex-direction:column;align-items:center;gap:12px">
-        <img src="assets/img/logo.png" alt="EduNexus Logo" style="height:60px;width:auto" onerror="this.style.display='none'">
-        <h1 style="color:var(--primary);margin:0">EduNexus</h1>
-        <p>Sign in to your account</p>
+  <div class="auth-page">
+    <aside class="auth-visual" aria-hidden="true">
+      <span class="auth-blob b1"></span><span class="auth-blob b2"></span>
+      <a class="auth-brand" href="index.html" tabindex="-1"><span id="authBrandMark"></span>EduNexus</a>
+      <div class="auth-hero">
+        <h2>Your campus,<br>in one calm view.</h2>
+        <p>Attendance, grades, fees and timetables for students, faculty and administrators — together in a single workspace.</p>
       </div>
-
-      <div class="login-tabs" style="display:flex;margin-bottom:20px;background:var(--bg-secondary);padding:4px;border-radius:8px">
-        <button class="login-tab active" data-role="student" style="flex:1;padding:8px;border:none;border-radius:6px;background:var(--primary);color:white;cursor:pointer;font-weight:500">Student</button>
-        <button class="login-tab" data-role="faculty" style="flex:1;padding:8px;border:none;border-radius:6px;background:transparent;color:var(--text-secondary);cursor:pointer;font-weight:500">Faculty</button>
-        <button class="login-tab" data-role="admin" style="flex:1;padding:8px;border:none;border-radius:6px;background:transparent;color:var(--text-secondary);cursor:pointer;font-weight:500">Admin</button>
+      <svg class="auth-art" viewBox="0 0 460 260" fill="none" role="img" aria-label="Illustration of a campus dashboard">
+        <rect x="12" y="22" width="300" height="178" rx="24" fill="white" fill-opacity=".72"/>
+        <rect x="32" y="42" width="102" height="14" rx="7" fill="#171716" fill-opacity=".82"/>
+        <rect x="32" y="64" width="58" height="8" rx="4" fill="#171716" fill-opacity=".22"/>
+        <rect x="32" y="88" width="122" height="88" rx="18" fill="#171716"/>
+        <path d="M48 140h16l9-24 17 40 11-26 8 10h28" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="48" cy="140" r="4" fill="#DCD7FF"/><circle cx="137" cy="140" r="4" fill="#FABACB"/>
+        <rect x="168" y="88" width="122" height="40" rx="14" fill="#DCD7FF"/>
+        <rect x="168" y="136" width="122" height="40" rx="14" fill="#BDEEDB"/>
+        <rect x="182" y="102" width="56" height="8" rx="4" fill="#171533" fill-opacity=".7"/>
+        <rect x="182" y="150" width="42" height="8" rx="4" fill="#0D3A2C" fill-opacity=".7"/>
+        <rect x="330" y="64" width="112" height="142" rx="24" fill="white" fill-opacity=".58"/>
+        <g fill="#171716" fill-opacity=".78">
+          <rect x="346" y="84" width="14" height="14" rx="4"/><rect x="366" y="84" width="14" height="14" rx="4"/><rect x="386" y="84" width="14" height="14" rx="4"/><rect x="406" y="84" width="14" height="14" rx="4"/>
+          <rect x="346" y="104" width="14" height="14" rx="4" fill-opacity=".45"/><rect x="366" y="104" width="14" height="14" rx="4" fill-opacity=".65"/><rect x="386" y="104" width="14" height="14" rx="4"/><rect x="406" y="104" width="14" height="14" rx="4" fill-opacity=".45"/>
+          <rect x="346" y="124" width="14" height="14" rx="4" fill-opacity=".65"/><rect x="366" y="124" width="14" height="14" rx="4"/><rect x="386" y="124" width="14" height="14" rx="4" fill-opacity=".45"/><rect x="406" y="124" width="14" height="14" rx="4" fill-opacity=".65"/>
+          <rect x="346" y="144" width="14" height="14" rx="4"/><rect x="366" y="144" width="14" height="14" rx="4" fill-opacity=".45"/><rect x="386" y="144" width="14" height="14" rx="4" fill-opacity=".7"/>
+        </g>
+        <rect x="346" y="176" width="78" height="10" rx="5" fill="#171716" fill-opacity=".16"/>
+        <circle cx="372" cy="222" r="30" fill="white" fill-opacity=".72"/>
+        <path d="M372 208v28M358 222h28" stroke="#171716" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="286" cy="20" r="12" fill="#FABACB"/>
+        <circle cx="436" cy="34" r="8" fill="white" fill-opacity=".7"/>
+      </svg>
+      <div class="auth-visual-points">
+        <span>Attendance heatmaps</span><span>Grades &amp; transcripts</span><span>Fees in ₹</span>
       </div>
+    </aside>
 
-      <form id="loginForm">
-        <div class="form-group">
-          <label for="loginId" id="idLabel">Student ID</label>
-          <input type="text" id="loginId" class="form-control" placeholder="Enter Student ID" required>
-          <div class="form-error"></div>
-        </div>
-        <div class="form-group">
-          <label for="password">Password</label>
-          <input type="password" id="password" class="form-control" placeholder="Enter password" required>
-          <div class="form-error"></div>
-        </div>
-        <button type="submit" class="btn btn-primary" id="loginBtn" style="width:100%">Sign In</button>
-        <div style="text-align:right;margin-top:8px">
-          <a href="#" id="forgotPasswordLink" style="font-size:0.8rem;color:var(--primary)">Forgot Password?</a>
-        </div>
-        <div id="loginError" class="login-error"></div>
-      </form>
-
-      <div style="text-align:center;margin:20px 0 12px">
-        <span style="color:var(--text-secondary);font-size:0.8rem">— or —</span>
-      </div>
-
-      <button class="btn btn-secondary" id="googleBtn" style="width:100%;justify-content:center;gap:8px">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
-        Sign in with Google
+    <main class="auth-panel">
+      <button type="button" class="icon-btn auth-theme-btn" data-theme-toggle aria-label="Toggle theme" title="Toggle theme">
+        <span data-theme-icon></span>
       </button>
+      <div class="auth-card">
+        <a class="auth-mobile-brand" href="index.html"><span id="authMobileMark"></span>EduNexus</a>
+        <h1>Welcome back</h1>
+        <p class="auth-sub">Sign in to your EduNexus account.</p>
 
-      <p style="text-align:center;margin-top:20px;font-size:0.85rem">
-        New student? <a href="register.html">Register here</a>
-      </p>
-    </div>
+        <div class="role-tabs" role="tablist" aria-label="Account type">
+          <button type="button" class="role-tab active" role="tab" aria-selected="true" data-role="student">Student</button>
+          <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="faculty">Faculty</button>
+          <button type="button" class="role-tab" role="tab" aria-selected="false" data-role="admin">Admin</button>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <div class="form-group">
+            <label for="loginId" id="idLabel">Student ID</label>
+            <input type="text" id="loginId" name="loginId" class="form-control" placeholder="e.g. STU001" autocomplete="username" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrap">
+              <input type="password" id="password" name="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" data-toggle-password="password" aria-label="Show password" title="Show password"><span data-pw-icon></span></button>
+            </div>
+            <div class="form-error"></div>
+          </div>
+          <div class="auth-row-between">
+            <span class="small muted">Use your institute email or ID.</span>
+            <button type="button" id="forgotPasswordLink" class="link-btn">Forgot password?</button>
+          </div>
+          <button type="submit" class="btn btn-primary btn-block" id="loginBtn">Sign in</button>
+          <div id="loginError" class="auth-error" role="alert"></div>
+        </form>
+
+        <div class="auth-divider">or continue with</div>
+        <button type="button" class="btn btn-google" id="googleBtn">
+          <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+          Continue with Google
+        </button>
+
+        <p class="auth-foot">New student? <a href="register.html">Create an account</a></p>
+      </div>
+    </main>
   </div>
 
   <!-- Firebase SDK -->
@@ -61,89 +101,118 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="assets/js/firebase-config.js"></script>
+  <script src="assets/js/icons.js"></script>
   <script src="assets/js/storage.js"></script>
   <script src="assets/js/utils.js"></script>
   <script src="assets/js/auth.js"></script>
   <script>
-    let selectedRole = 'student';
+    document.getElementById('authBrandMark').innerHTML = Icons.brand(30);
+    document.getElementById('authMobileMark').innerHTML = Icons.brand(28);
+    document.querySelectorAll('[data-pw-icon]').forEach(el => { el.innerHTML = Icons.get('eye', 18); });
+    document.querySelectorAll('[data-theme-toggle]').forEach(btn => {
+      btn.addEventListener('click', () => Utils.toggleDarkMode());
+    });
+    // password visibility toggles
+    document.querySelectorAll('[data-toggle-password]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.dataset.togglePassword);
+        if (!input) return;
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.title = show ? 'Hide password' : 'Show password';
+        btn.querySelector('[data-pw-icon]').innerHTML = Icons.get(show ? 'eye' : 'lock', 18);
+        input.focus();
+      });
+    });
 
-    // If already logged in, redirect
+    let selectedRole = 'student';
+    const loginError = document.getElementById('loginError');
+    function showLoginError(msg) {
+      loginError.textContent = msg || '';
+      loginError.classList.toggle('show', !!msg);
+    }
+
+    // If already signed in, redirect to dashboard
     auth.onAuthStateChanged(async (user) => {
-      if (user) {
+      if (!user) return;
+      try {
         const profile = await db.collection('users').doc(user.uid).get();
         if (profile.exists) {
           sessionStorage.setItem('justLoggedIn', 'true');
           window.location.href = 'pages/dashboard.html';
         }
-      }
+      } catch (_) { /* ignore pre-login profile check errors */ }
     });
 
     // Role switcher
-    document.querySelectorAll('.login-tab').forEach(tab => {
+    document.querySelectorAll('.role-tab').forEach(tab => {
       tab.addEventListener('click', () => {
-        document.querySelectorAll('.login-tab').forEach(t => {
-            t.classList.remove('active');
-            t.style.background = 'transparent';
-            t.style.color = 'var(--text-secondary)';
+        document.querySelectorAll('.role-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
         });
         tab.classList.add('active');
-        tab.style.background = 'var(--primary)';
-        tab.style.color = 'white';
-        
+        tab.setAttribute('aria-selected', 'true');
         selectedRole = tab.dataset.role;
         const idLabel = document.getElementById('idLabel');
         const loginId = document.getElementById('loginId');
-        
         if (selectedRole === 'student') {
-            idLabel.textContent = 'Student ID';
-            loginId.placeholder = 'e.g. STU001';
-            loginId.type = 'text';
+          idLabel.textContent = 'Student ID';
+          loginId.placeholder = 'e.g. STU001';
+          loginId.type = 'text';
+          loginId.autocomplete = 'username';
         } else if (selectedRole === 'faculty') {
-            idLabel.textContent = 'Faculty ID';
-            loginId.placeholder = 'e.g. FAC001';
-            loginId.type = 'text';
+          idLabel.textContent = 'Faculty ID';
+          loginId.placeholder = 'e.g. FAC001';
+          loginId.type = 'text';
+          loginId.autocomplete = 'username';
         } else {
-            idLabel.textContent = 'Email';
-            loginId.placeholder = 'Enter admin email';
-            loginId.type = 'email';
+          idLabel.textContent = 'Email';
+          loginId.placeholder = 'Enter admin email';
+          loginId.type = 'email';
+          loginId.autocomplete = 'email';
         }
+        showLoginError('');
+        Utils.setFieldError(loginId, '');
+        Utils.setFieldError(document.getElementById('password'), '');
       });
     });
 
-    // Login Submission
+    // Login submission
     document.getElementById('loginForm').addEventListener('submit', async (e) => {
       e.preventDefault();
-      const idOrEmail = document.getElementById('loginId').value.trim();
-      const password = document.getElementById('password').value.trim();
-      const errEl = document.getElementById('loginError');
-      errEl.style.display = 'none';
-      
+      showLoginError('');
+      const idInput = document.getElementById('loginId');
+      const pwInput = document.getElementById('password');
+      const idOrEmail = idInput.value.trim();
+      const password = pwInput.value;
+      let ok = true;
+      if (!idOrEmail) { Utils.setFieldError(idInput, selectedRole === 'admin' ? 'Enter your email address' : 'Enter your ID'); ok = false; }
+      if (!password) { Utils.setFieldError(pwInput, 'Enter your password'); ok = false; }
+      if (!ok) return;
+      const btn = document.getElementById('loginBtn');
+      const original = btn.textContent;
       try {
-        const btn = document.getElementById('loginBtn');
         btn.disabled = true;
-        btn.textContent = 'Signing in...';
-        
-        if (selectedRole === 'admin') {
-            await Auth.loginWithEmail(idOrEmail, password);
-        } else {
-            await Auth.loginWithId(selectedRole, idOrEmail, password);
-        }
-        
+        btn.textContent = 'Signing in…';
+        if (selectedRole === 'admin') await Auth.loginWithEmail(idOrEmail, password);
+        else await Auth.loginWithId(selectedRole, idOrEmail, password);
         sessionStorage.setItem('justLoggedIn', 'true');
         window.location.href = 'pages/dashboard.html';
       } catch (err) {
-        errEl.textContent = err.message || 'Invalid credentials';
-        errEl.style.display = 'block';
-        const btn = document.getElementById('loginBtn');
+        const msg = (err && err.code === 'auth/invalid-credential') ? 'Incorrect ID/email or password.' : (err.message || 'Invalid credentials');
+        showLoginError(msg);
         btn.disabled = false;
-        btn.textContent = 'Sign In';
+        btn.textContent = original;
       }
     });
 
     // Google Sign-In
     document.getElementById('googleBtn').addEventListener('click', async () => {
-      const errEl = document.getElementById('loginError');
-      errEl.style.display = 'none';
+      showLoginError('');
+      const btn = document.getElementById('googleBtn');
+      btn.disabled = true;
       try {
         const result = await Auth.loginWithGoogle();
         if (result.isNew) {
@@ -154,27 +223,28 @@
           window.location.href = 'pages/dashboard.html';
         }
       } catch (err) {
-        errEl.textContent = err.message || 'Google sign-in failed';
-        errEl.style.display = 'block';
+        showLoginError(err.message || 'Google sign-in failed');
+        btn.disabled = false;
       }
     });
 
     // Forgot Password
-    document.getElementById('forgotPasswordLink').addEventListener('click', async (e) => {
-      e.preventDefault();
+    document.getElementById('forgotPasswordLink').addEventListener('click', async () => {
+      showLoginError('');
       const idOrEmail = document.getElementById('loginId').value.trim();
       if (!idOrEmail) {
-        Utils.showToast(`Please enter your ${selectedRole === 'admin' ? 'email' : 'ID'} first`, 'info');
+        Utils.showToast(`Enter your ${selectedRole === 'admin' ? 'email' : 'ID'} first`, 'info');
+        document.getElementById('loginId').focus();
         return;
       }
-      
       try {
         await Auth.forgotPassword(idOrEmail, selectedRole);
-        Utils.showToast('Password reset email sent!', 'success');
+        Utils.showToast('Password reset email sent. Check your inbox.', 'success');
       } catch (err) {
-        Utils.showToast(err.message || 'Error sending reset email', 'error');
+        Utils.showToast(err.message || 'Could not send reset email', 'error');
       }
     });
   </script>
 </body>
+
 </html>

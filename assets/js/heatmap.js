@@ -92,7 +92,7 @@ const Heatmap = (() => {
               <span class="heatmap-stat-dot absent"></span>
               ${totalAbsent} absent
             </span>
-            ${streak > 0 ? `<span class="heatmap-stat heatmap-streak">🔥 ${streak} day streak</span>` : ''}
+            ${streak > 0 ? `<span class="heatmap-stat heatmap-streak">${Icons.get('flame',15)} ${streak} day streak</span>` : ''}
           </div>
         </div>
         <div class="heatmap-scroll">

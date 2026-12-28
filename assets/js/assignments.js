@@ -47,18 +47,18 @@ const AssignmentsModule = (() => {
         
         return `
           <div class="card stat-card" ${!isStudent ? `style="cursor:pointer" onclick="AssignmentsModule.openEditModal('${a.id}')"` : ''}>
-            <div class="stat-icon purple">📂</div>
+            <div class="stat-icon purple">${Icons.get('courses',20)}</div>
             <div class="stat-info" style="flex:1">
               <h4>${a.title}</h4>
               <p>${a.course} • Due: ${a.due}</p>
               ${a.link ? `
                 <div style="margin-top:4px">
-                  <a href="${a.link}" target="_blank" style="font-size:0.8rem;color:var(--primary);text-decoration:underline">📄 View Assignment Brief</a>
+                  <a href="${a.link}" target="_blank" style="font-size:0.8rem;color:var(--primary);text-decoration:underline">${Icons.get('file-text',14)} View Assignment Brief</a>
                 </div>
               ` : ''}
               ${submission ? `
                 <div style="margin-top:8px; font-size:0.8rem">
-                  <span class="badge badge-success">✓ Submitted</span>
+                  <span class="badge badge-success">${Icons.get('check',18)} Submitted</span>
                   <a href="${submission.driveLink}" target="_blank" style="margin-left:8px;color:var(--info)">View Link</a>
                 </div>
               ` : ''}

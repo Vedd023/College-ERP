@@ -1,8 +1,8 @@
 /**
- * College ERP — Firebase Configuration
- * 
- * ⚠️  IMPORTANT: Replace the placeholder values below with your actual Firebase project config.
- *     Go to Firebase Console → Project Settings → Your apps → Web app → Config
+ * College ERP - Firebase Configuration
+ *
+ * IMPORTANT: Live Firebase project configuration for EduNexus ERP.
+ * Managed via Firebase Console > Project Settings > Your apps > Web app > Config
  */
 const firebaseConfig = {
   apiKey: "AIzaSyBI1jOJvC0iw2iIebh_CZtLv46Hdv7q81s",

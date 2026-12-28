@@ -29,9 +29,9 @@ const FeesModule = (() => {
 
     document.getElementById('feeStats').innerHTML = `
       <div class="stats-grid mb-2">
-        <div class="stat-card"><div class="stat-icon blue">💰</div><div class="stat-info"><h4>₹${totalExpected.toLocaleString()}</h4><p>Total Expected</p></div></div>
-        <div class="stat-card"><div class="stat-icon green">✓</div><div class="stat-info"><h4>₹${totalCollected.toLocaleString()}</h4><p>Total Collected</p></div></div>
-        <div class="stat-card"><div class="stat-icon red">✕</div><div class="stat-info"><h4>${unpaidCount}</h4><p>Unpaid Invoices</p></div></div>
+        <div class="stat-card"><div class="stat-icon blue">${Icons.get('fees',20)}</div><div class="stat-info"><h4>₹${totalExpected.toLocaleString()}</h4><p>Total Expected</p></div></div>
+        <div class="stat-card"><div class="stat-icon green">${Icons.get('check',18)}</div><div class="stat-info"><h4>₹${totalCollected.toLocaleString()}</h4><p>Total Collected</p></div></div>
+        <div class="stat-card"><div class="stat-icon red">${Icons.get('close',18)}</div><div class="stat-info"><h4>${unpaidCount}</h4><p>Unpaid Invoices</p></div></div>
       </div>
     `;
 
@@ -43,7 +43,7 @@ const FeesModule = (() => {
         <td>${s ? s.name : 'Unknown'}</td><td>${s ? s.studentId : '—'}</td><td>${f.semester}</td>
         <td>₹${f.totalAmount}</td><td>₹${f.paidAmount}</td><td style="color:var(--danger)">₹${balance}</td>
         <td><span class="badge badge-${f.status === 'paid' ? 'success' : f.status === 'partial' ? 'warning' : 'danger'}">${f.status}</span></td>
-        <td><button class="btn-icon btn-sm" onclick="FeesModule.openEditModal('${f.id}')">✏️</button><button class="btn-icon btn-sm" onclick="FeesModule.deleteFee('${f.id}')">🗑️</button></td>
+        <td><button class="btn-icon btn-sm" onclick="FeesModule.openEditModal('${f.id}')">${Icons.get('edit',15)}</button><button class="btn-icon btn-sm" onclick="FeesModule.deleteFee('${f.id}')">${Icons.get('trash',15)}</button></td>
       </tr>`;
     }).join('') || '<tr><td colspan="8" class="text-center">No fee records found</td></tr>';
   }
@@ -74,7 +74,7 @@ const FeesModule = (() => {
         const balance = f.totalAmount - f.paidAmount;
         return `<tr><td>${s.name}</td><td>${s.studentId}</td><td>${f.semester}</td><td>₹${f.totalAmount}</td><td>₹${f.paidAmount}</td><td style="color:var(--danger)">₹${balance}</td>
           <td><span class="badge badge-${f.status === 'paid' ? 'success' : f.status === 'partial' ? 'warning' : 'danger'}">${f.status}</span></td>
-          <td><button class="btn-icon btn-sm" onclick="FeesModule.openEditModal('${f.id}')">✏️</button><button class="btn-icon btn-sm" onclick="FeesModule.deleteFee('${f.id}')">🗑️</button></td></tr>`;
+          <td><button class="btn-icon btn-sm" onclick="FeesModule.openEditModal('${f.id}')">${Icons.get('edit',15)}</button><button class="btn-icon btn-sm" onclick="FeesModule.deleteFee('${f.id}')">${Icons.get('trash',15)}</button></td></tr>`;
       }).join('') || '<tr><td colspan="8" class="text-center">No fee records found</td></tr>';
     }));
   }

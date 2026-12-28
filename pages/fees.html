@@ -28,7 +28,7 @@
             <input type="text" class="search-input" id="searchFees" placeholder="Search by student name or ID...">
           </div>
           <div class="toolbar-right hidden" id="feeActions">
-            <button class="btn btn-secondary btn-sm" onclick="FeesModule.exportCSV()">&#128229; Export CSV</button>
+            <button class="btn btn-secondary btn-sm" onclick="FeesModule.exportCSV()"><span data-icon="download" data-icon-size="15" style="display:inline-flex"></span> Export CSV</button>
             <button class="btn btn-primary btn-sm" onclick="FeesModule.openAddModal()">+ Add Fee</button>
           </div>
         </div>
@@ -111,6 +111,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="../assets/js/firebase-config.js"></script>
+  <script src="../assets/js/icons.js"></script>
   <script src="../assets/js/storage.js"></script>
   <script src="../assets/js/utils.js"></script>
   <script src="../assets/js/auth.js"></script>

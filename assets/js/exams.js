@@ -41,8 +41,8 @@ const ExamsModule = (() => {
         <td>${e.room || '—'}</td>
         <td>${e.semester}</td>
         <td>${canEdit ? `
-          <button class="btn-icon btn-sm" onclick="ExamsModule.openEditModal('${e.id}')" title="Edit">✏️</button>
-          <button class="btn-icon btn-sm" onclick="ExamsModule.deleteExam('${e.id}')" title="Delete">🗑️</button>
+          <button class="btn-icon btn-sm" onclick="ExamsModule.openEditModal('${e.id}')" title="Edit">${Icons.get('edit',15)}</button>
+          <button class="btn-icon btn-sm" onclick="ExamsModule.deleteExam('${e.id}')" title="Delete">${Icons.get('trash',15)}</button>
         ` : '—'}</td>
       </tr>`;
     }).join('') || '<tr><td colspan="7" class="text-center">No exams scheduled</td></tr>';
@@ -59,7 +59,7 @@ const ExamsModule = (() => {
       tbody.innerHTML = exams.map(e => {
         const isPast = new Date(e.date) < new Date();
         return `<tr style="${isPast ? 'opacity:0.5' : ''}"><td><span class="badge badge-neutral">${e.subjectCode}</span></td><td>${e.examType}</td><td>${Utils.formatDate(e.date)}</td><td>${e.time}</td><td>${e.room || '—'}</td><td>${e.semester}</td>
-        <td>${canEdit ? `<button class="btn-icon btn-sm" onclick="ExamsModule.openEditModal('${e.id}')">✏️</button><button class="btn-icon btn-sm" onclick="ExamsModule.deleteExam('${e.id}')">🗑️</button>` : '—'}</td></tr>`;
+        <td>${canEdit ? `<button class="btn-icon btn-sm" onclick="ExamsModule.openEditModal('${e.id}')">${Icons.get('edit',15)}</button><button class="btn-icon btn-sm" onclick="ExamsModule.deleteExam('${e.id}')">${Icons.get('trash',15)}</button>` : '—'}</td></tr>`;
       }).join('') || '<tr><td colspan="7" class="text-center">No exams found</td></tr>';
     }));
   }
