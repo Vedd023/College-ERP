@@ -722,11 +722,11 @@ const DashboardModule = (() => {
         </div>
         <div style="flex:1; min-width:280px;">
           <div class="card-header"><h3>Average marks trend</h3></div>
-          <canvas id="studentMarksChart" style="width:100%; height:220px;"></canvas>
+          <div style="position:relative; height:160px; width:100%;"><canvas id="studentMarksChart"></canvas></div>
         </div>
         <div style="flex:1; min-width:280px;">
           <div class="card-header"><h3>Last 4 test scores</h3></div>
-          <canvas id="studentLollipopChart" style="width:100%; height:220px;"></canvas>
+          <div style="position:relative; height:160px; width:100%;"><canvas id="studentLollipopChart"></canvas></div>
         </div>
       </div>
     `;
