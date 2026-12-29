@@ -658,6 +658,11 @@ button { color: inherit; }
   background: var(--gc-bg);
   box-shadow: var(--shadow-xs);
   isolation: isolate;
+  transition: transform var(--transition), box-shadow var(--transition);
+}
+.grad-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-lg);
 }
 .grad-lavender { --gc-bg: var(--grad-lavender); --gc-fg: var(--grad-lavender-fg); --gc-muted: var(--grad-lavender-muted); --gc-chip: var(--grad-lavender-chip); }
 .grad-teal { --gc-bg: var(--grad-teal); --gc-fg: var(--grad-teal-fg); --gc-muted: var(--grad-teal-muted); --gc-chip: var(--grad-teal-chip); }
@@ -698,7 +703,7 @@ button { color: inherit; }
 .grad-violet .grad-icon { background: rgba(255, 255, 255, 0.16); }
 
 /* Dashboard gradient row */
-.grad-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.grad-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
 .dashboard-controls { display: flex; gap: 12px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .sem-select-wrap { display: flex; flex-direction: column; gap: 4px; }
 

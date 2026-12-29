@@ -342,13 +342,15 @@ const DashboardModule = (() => {
     container.innerHTML = `
       ${heading}
       ${cards}
-      <div class="score-row" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px;">
+      <div class="score-row" style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:24px;">
         <div style="flex:1; min-width:260px;">${score}</div>
         <div style="flex:1; min-width:260px;">
           <div class="grad-card grad-violet" style="min-height:260px; display:flex; flex-direction:column; justify-content:space-between;">
             <div>
               <div class="grad-label">Fee status distribution</div>
-              <canvas id="adminFeeDonut" style="width:100%; height:240px;"></canvas>
+              <div style="position:relative; height:160px; width:100%;">
+                <canvas id="adminFeeDonut"></canvas>
+              </div>
             </div>
             <div style="display:flex; justify-content:space-between; padding-top:8px; font-size:0.72rem; color:var(--text-secondary); gap:12px;">
               <div style="display:flex; align-items:center; gap:5px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.paid};"></span>Paid ${paidCount}</div>
@@ -476,13 +478,15 @@ const DashboardModule = (() => {
     container.innerHTML = `
       ${heading}
       ${cards}
-      <div class="score-row" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px;">
+      <div class="score-row" style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:24px;">
         <div style="flex:1; min-width:260px;">${score}</div>
         <div style="flex:1; min-width:260px;">
           <div class="grad-card grad-violet" style="min-height:260px; display:flex; flex-direction:column; justify-content:space-between;">
             <div>
               <div class="grad-label">Student attendance distribution</div>
-              <canvas id="facultyStudentDonut" style="width:100%; height:240px;"></canvas>
+              <div style="position:relative; height:160px; width:100%;">
+                <canvas id="facultyStudentDonut"></canvas>
+              </div>
             </div>
             <div style="display:flex; justify-content:space-between; padding-top:10px; font-size:0.78rem; color:var(--text-secondary); gap:16px;">
               <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.safe};margin-right:6px;"></span>Safe ${safeCount}</div>
@@ -686,13 +690,15 @@ const DashboardModule = (() => {
     container.innerHTML = `
       ${heading}
       ${cards}
-      <div class="score-row" style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px;">
+      <div class="score-row" style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:24px;">
         <div style="flex:1; min-width:260px;">${score}</div>
         <div style="flex:1; min-width:260px;">
           <div class="grad-card grad-violet" style="min-height:260px; display:flex; flex-direction:column; justify-content:space-between;">
             <div>
               <div class="grad-label">Subjects by attendance band</div>
-              <canvas id="studentSubjectDonut" style="width:100%; height:240px;"></canvas>
+              <div style="position:relative; height:160px; width:100%;">
+                <canvas id="studentSubjectDonut"></canvas>
+              </div>
             </div>
             <div style="display:flex; justify-content:space-between; padding-top:10px; font-size:0.78rem; color:var(--text-secondary); gap:16px;">
               <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.safe};margin-right:6px;"></span>Safe ${safeSubj}</div>
