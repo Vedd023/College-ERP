@@ -703,7 +703,7 @@ button { color: inherit; }
 .grad-violet .grad-icon { background: rgba(255, 255, 255, 0.16); }
 
 /* Dashboard gradient row */
-.grad-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+.grad-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 32px; }
 .dashboard-controls { display: flex; gap: 12px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
 .sem-select-wrap { display: flex; flex-direction: column; gap: 4px; }
 

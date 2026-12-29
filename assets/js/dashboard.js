@@ -342,7 +342,7 @@ const DashboardModule = (() => {
     container.innerHTML = `
       ${heading}
       ${cards}
-      <div class="score-row" style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:24px;">
+      <div class="score-row" style="display:flex; gap:32px; flex-wrap:wrap; margin-bottom:24px;">
         <div style="flex:1; min-width:260px;">${score}</div>
         <div style="flex:1; min-width:260px;">
           <div class="grad-card grad-violet" style="min-height:260px; display:flex; flex-direction:column; justify-content:space-between;">
@@ -478,7 +478,7 @@ const DashboardModule = (() => {
     container.innerHTML = `
       ${heading}
       ${cards}
-      <div class="score-row" style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:24px;">
+      <div class="score-row" style="display:flex; gap:32px; flex-wrap:wrap; margin-bottom:24px;">
         <div style="flex:1; min-width:260px;">${score}</div>
         <div style="flex:1; min-width:260px;">
           <div class="grad-card grad-violet" style="min-height:260px; display:flex; flex-direction:column; justify-content:space-between;">
@@ -690,7 +690,7 @@ const DashboardModule = (() => {
     container.innerHTML = `
       ${heading}
       ${cards}
-      <div class="score-row" style="display:flex; gap:24px; flex-wrap:wrap; margin-bottom:24px;">
+      <div class="score-row" style="display:flex; gap:32px; flex-wrap:wrap; margin-bottom:24px;">
         <div style="flex:1; min-width:260px;">${score}</div>
         <div style="flex:1; min-width:260px;">
           <div class="grad-card grad-violet" style="min-height:260px; display:flex; flex-direction:column; justify-content:space-between;">
