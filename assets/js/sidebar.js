@@ -19,7 +19,8 @@ const Sidebar = (() => {
         { id: 'grades', label: 'Grades', href: 'grades.html', icon: 'grades' },
         { id: 'timetable', label: 'Timetable', href: 'timetable.html', icon: 'timetable' },
         { id: 'exams', label: 'Exams', href: 'exams.html', icon: 'exams' },
-        { id: 'assignments', label: 'Assignments', href: 'assignments.html', icon: 'assignments' }
+        { id: 'assignments', label: 'Assignments', href: 'assignments.html', icon: 'assignments' },
+        { id: 'profile', label: 'My Profile', href: 'profile.html', icon: 'user' }
       ]
     },
     faculty: {
@@ -35,7 +36,8 @@ const Sidebar = (() => {
         { id: 'heatmaps', label: 'Heatmaps', href: 'heatmaps.html', icon: 'heatmap' },
         { id: 'courses', label: 'Courses', href: 'courses.html', icon: 'courses' },
         { id: 'timetable', label: 'Timetable', href: 'timetable.html', icon: 'timetable' },
-        { id: 'exams', label: 'Exams', href: 'exams.html', icon: 'exams' }
+        { id: 'exams', label: 'Exams', href: 'exams.html', icon: 'exams' },
+        { id: 'profile', label: 'My Profile', href: 'profile.html', icon: 'user' }
       ]
     },
     student: {
@@ -51,7 +53,8 @@ const Sidebar = (() => {
         { id: 'exams', label: 'Exams', href: 'exams.html', icon: 'exams' },
         { id: 'assignments', label: 'Assignments', href: 'assignments.html', icon: 'assignments' },
         { id: 'fees', label: 'Fees', href: 'fees.html', icon: 'fees' },
-        { id: 'notices', label: 'Notices', href: 'notices.html', icon: 'notices' }
+        { id: 'notices', label: 'Notices', href: 'notices.html', icon: 'notices' },
+        { id: 'profile', label: 'My Profile', href: 'profile.html', icon: 'user' }
       ]
     }
   };
@@ -139,6 +142,12 @@ const Sidebar = (() => {
           <button type="button" class="icon-btn" id="bellBtn" aria-label="Notifications" aria-haspopup="dialog" aria-expanded="false" title="Notifications">
             ${_icon('bell', 19)}<span class="count-badge" id="bellCount" hidden>0</span>
           </button>
+          ${role === 'admin' || role === 'faculty'
+            ? `<button type="button" class="icon-btn" id="searchBtn" aria-label="Global search" aria-haspopup="dialog" aria-expanded="false" title="Search">
+               ${_icon('search', 19)}
+             </button>`
+            : ''
+          }
           <div class="profile-wrap">
             <button type="button" class="profile-chip" id="profileBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Account menu for ${_esc(name)}">
               <span class="avatar avatar-sm">${_esc(initials)}</span>
@@ -167,6 +176,22 @@ const Sidebar = (() => {
         <a class="menu-item" role="menuitem" href="privacy.html">${_icon('shield', 17)}<span>Privacy policy</span></a>
         <div class="menu-sep"></div>
         <button type="button" class="menu-item danger" role="menuitem" id="menuLogout">${_icon('logout', 17)}<span>Log out</span></button>
+      </div>
+      <!-- Global search modal (admin + faculty) -->
+      <div class="modal-overlay" id="searchModal" hidden>
+        <div class="modal" style="max-width:560px;">
+          <div class="modal-header">
+            <div class="modal-title-wrap"><span class="modal-icon">${_icon('search', 20)}</span><h3>Search</h3></div>
+            <button type="button" class="modal-close" aria-label="Close search">${_icon('close', 18)}</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-group" style="margin-bottom:0;">
+              <input type="text" id="searchInput" class="form-control" placeholder="Search students, faculty, courses…" autocomplete="off">
+              <div class="form-error"></div>
+            </div>
+            <div id="searchResults" style="max-height:400px; overflow-y:auto; border:1px solid var(--border); border-radius:12px; margin-top:10px;"></div>
+          </div>
+        </div>
       </div>
       <!-- Mobile navigation -->
       <div class="mobile-nav-backdrop" id="mobileNavBackdrop" hidden></div>
@@ -707,6 +732,7 @@ const Sidebar = (() => {
     _bindProfile();
     _bindPrimaryAction();
     _bindMobile();
+    _bindSearch();
 
     // More dropdown
     const moreBtn = document.getElementById('moreToggle');
@@ -724,6 +750,117 @@ const Sidebar = (() => {
 
   function refresh() { _updateFilterDot(); _updateBellCount(); }
   function getUser() { return _user; }
+
+  /* ---------------- Global search (admin + faculty) ---------------- */
+  function _bindSearch() {
+    const btn = document.getElementById('searchBtn');
+    const modal = document.getElementById('searchModal');
+    const input = document.getElementById('searchInput');
+    const results = document.getElementById('searchResults');
+    const closeBtn = modal?.querySelector('.modal-close');
+    if (!btn || !modal || !input || !results || !closeBtn) return;
+
+    let students = [], faculty = [], courses = [];
+
+    async function loadReference() {
+      try {
+        const [s, f, c] = await Promise.all([
+          Store.getItems('students'),
+          Store.getItems('faculty'),
+          Store.getItems('courses')
+        ]);
+        students = s; faculty = f; courses = c;
+      } catch (_) {
+        students = []; faculty = []; courses = [];
+      }
+    }
+    loadReference();
+
+    function escHtml(v) { return Utils.escapeHtml(v ?? ''); }
+
+    function renderResults(query) {
+      const q = query.trim().toLowerCase();
+      if (!q) {
+        results.innerHTML = '';
+        return;
+      }
+      const items = [];
+
+      students.forEach(s => {
+        const haystack = `${s.name || ''} ${s.studentId || ''} ${s.course || ''}`.toLowerCase();
+        if (haystack.includes(q)) {
+          items.push({
+            title: escHtml(s.name || '—'),
+            subtitle: `${escHtml(s.studentId || '—')} · ${escHtml(s.course || '—')} · Sem ${escHtml(String(s.semester || '—'))}`,
+            href: 'students.html',
+            icon: 'users'
+          });
+        }
+      });
+
+      faculty.forEach(f => {
+        const haystack = `${f.name || ''} ${f.facultyId || ''} ${f.department || ''}`.toLowerCase();
+        if (haystack.includes(q)) {
+          items.push({
+            title: escHtml(f.name || '—'),
+            subtitle: `${escHtml(f.facultyId || '—')} · ${escHtml(f.department || '—')}`,
+            href: 'faculty.html',
+            icon: 'faculty'
+          });
+        }
+      });
+
+      courses.forEach(c => {
+        const haystack = `${c.code || ''} ${c.name || ''} ${c.department || ''}`.toLowerCase();
+        if (haystack.includes(q)) {
+          items.push({
+            title: escHtml(c.code || '—'),
+            subtitle: `${escHtml(c.name || '—')} · ${escHtml(c.department || '—')}`,
+            href: 'courses.html',
+            icon: 'courses'
+          });
+        }
+      });
+
+      if (!items.length) {
+        results.innerHTML = `<div style="padding:12px; color:var(--text-secondary); font-size:0.86rem; text-align:center;">No results found</div>`;
+        return;
+      }
+
+      results.innerHTML = items.map(it => `
+        <a href="${escHtml(it.href)}" class="notice-item" style="text-decoration:none; color:inherit;">
+          <div style="display:flex; align-items:center; gap:10px; padding:10px; border-bottom:1px solid var(--border);">
+            <span style="width:32px; height:32px; border-radius:8px; background:var(--surface-2); display:grid; place-items:center; color:var(--text-secondary); flex:none; font-size:0.85rem;">
+              ${Icons.get(it.icon, 16)}
+            </span>
+            <div style="flex:1; min-width:0;">
+              <div style="font-size:0.86rem; font-weight:600; color:var(--text); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${it.title}</div>
+              <div style="font-size:0.78rem; color:var(--text-secondary); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${it.subtitle}</div>
+            </div>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    let open = false;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      open = !open;
+      modal.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        input.focus();
+        results.innerHTML = '';
+      } else {
+        input.value = '';
+      }
+    });
+
+    closeBtn.addEventListener('click', () => { open = false; modal.hidden = true; btn.setAttribute('aria-expanded', 'false'); input.value = ''; results.innerHTML = ''; });
+    modal.addEventListener('click', (e) => { if (e.target === modal) { open = false; modal.hidden = true; btn.setAttribute('aria-expanded', 'false'); input.value = ''; results.innerHTML = ''; } });
+    input.addEventListener('input', Utils.debounce((e) => renderResults(e.target.value), 150));
+    btn.addEventListener('click', () => { if (open) _closePopovers(); });
+  }
 
   return { init, refresh, getUser, NAV, ACTION_LABEL };
 })();

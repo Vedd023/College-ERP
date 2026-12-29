@@ -1,0 +1,378 @@
+rules_version = '2';
+
+// EduNexus ERP — Cloud Firestore security rules
+// See docs/FIREBASE_SETUP.md for deployment and admin bootstrap steps.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /* ---------- helpers ---------- */
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function userPath() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+
+    function hasProfile() {
+      return signedIn() && exists(userPath());
+    }
+
+    function profile() {
+      return get(userPath()).data;
+    }
+
+    function isActive() {
+      return hasProfile() && profile().get('disabled', false) != true;
+    }
+
+    function isAdmin() {
+      return isActive() && profile().get('role', '') == 'admin';
+    }
+
+    function isFaculty() {
+      return isActive() && profile().get('role', '') == 'faculty';
+    }
+
+    function isStudent() {
+      return isActive() && profile().get('role', '') == 'student';
+    }
+
+    function linkedId() {
+      return profile().get('linkedId', '');
+    }
+
+    function facultyPath() {
+      return /databases/$(database)/documents/faculty/$(linkedId());
+    }
+
+    function facultyExists() {
+      return isFaculty() && linkedId() != '' && exists(facultyPath());
+    }
+
+    // Subject codes assigned to the signed-in faculty member.
+    function mySubjects() {
+      return facultyExists() ? get(facultyPath()).data.get('subjects', []) : [];
+    }
+
+    function mySubject(code) {
+      return code is string && code != '' && facultyExists()
+        && code in get(facultyPath()).data.get('subjects', []);
+    }
+
+    function isHttpsUrl(value) {
+      return value is string && value.matches('^https://.+');
+    }
+
+    function isHttpsOrEmpty(value) {
+      return value is string && (value == '' || value.matches('^https://.+'));
+    }
+
+    function isNonEmptyString(value) {
+      return value is string && value != '';
+    }
+
+    function hasCourseSemester(data) {
+      return isNonEmptyString(data.get('course', '')) && isNonEmptyString(data.get('semester', ''));
+    }
+
+    function isMarkInRange(value) {
+      return value is number && value >= 0 && value <= 100;
+    }
+
+    function assignmentPath(assignmentId) {
+      return /databases/$(database)/documents/assignments/$(assignmentId);
+    }
+
+    /* ---------- users (auth profiles) ---------- */
+    match /users/{userId} {
+      // Own profile is readable even while disabled so login/guard can show a clear message.
+      allow get: if signedIn() && (userId == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+
+      // Self-registration may only create a student profile bound to its own UID.
+      allow create: if isAdmin()
+        || (signedIn()
+          && userId == request.auth.uid
+          && request.resource.data.get('role', '') == 'student'
+          && request.resource.data.get('linkedId', '') == request.auth.uid
+          && request.resource.data.get('disabled', false) == false);
+
+      // Nobody can change their own role, linkedId or disabled flag.
+      allow update: if isAdmin()
+        || (signedIn()
+          && userId == request.auth.uid
+          && isActive()
+          && request.resource.data.get('role', '') == profile().get('role', '')
+          && request.resource.data.get('linkedId', '') == profile().get('linkedId', '')
+          && request.resource.data.get('disabled', false) == profile().get('disabled', false));
+
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- loginIds (pre-auth Student/Faculty ID -> email lookup) ---------- */
+    match /loginIds/{loginKey} {
+      // Single document get is allowed pre-auth (needed for ID sign-in / password reset).
+      // Listing the collection is never allowed except for admins.
+      allow get: if true;
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        || (signedIn()
+          && request.resource.data.get('uid', '') == request.auth.uid
+          && request.resource.data.get('role', '') == 'student'
+          && isNonEmptyString(request.resource.data.get('email', '')));
+      allow update, delete: if isAdmin();
+    }
+
+    /* ---------- students ---------- */
+    match /students/{studentId} {
+      allow get: if isAdmin() || isFaculty() || (isStudent() && studentId == linkedId());
+      allow list: if isAdmin() || isFaculty();
+
+      // Self-registration: document ID, uid and linkedId must all be the caller's UID.
+      allow create: if isAdmin()
+        || (signedIn()
+          && studentId == request.auth.uid
+          && request.resource.data.get('uid', '') == request.auth.uid
+          && request.resource.data.get('linkedId', '') == request.auth.uid);
+
+      allow update: if isAdmin()
+        || (isStudent()
+          && studentId == linkedId()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone', 'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- faculty ---------- */
+    match /faculty/{facultyId} {
+      allow read: if isActive();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /* ---------- courses ---------- */
+    match /courses/{courseId} {
+      allow read: if isActive();
+      allow create, update, delete: if isAdmin();
+    }
+
+    /* ---------- attendance ---------- */
+    match /attendance/{attendanceId} {
+      allow read: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')))
+        || (isStudent() && resource.data.get('studentId', '') == linkedId());
+
+      allow create: if isAdmin()
+        || (isFaculty()
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && request.resource.data.get('status', '') in ['present', 'absent']
+          && isNonEmptyString(request.resource.data.get('studentId', ''))
+          && isNonEmptyString(request.resource.data.get('date', '')));
+
+      allow update: if isAdmin()
+        || (isFaculty()
+          && mySubject(resource.data.get('subjectCode', ''))
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && request.resource.data.get('status', '') in ['present', 'absent']
+          && request.resource.data.get('studentId', '') == resource.data.get('studentId', '')
+          && request.resource.data.get('date', '') == resource.data.get('date', ''));
+
+      allow delete: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')));
+    }
+
+    /* ---------- grades ---------- */
+    match /grades/{gradeId} {
+      allow read: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')))
+        || (isStudent() && resource.data.get('studentId', '') == linkedId());
+
+      allow create: if isAdmin()
+        || (isFaculty()
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && isMarkInRange(request.resource.data.get('marks', -1))
+          && isNonEmptyString(request.resource.data.get('examType', ''))
+          && isNonEmptyString(request.resource.data.get('studentId', '')));
+
+      allow update: if isAdmin()
+        || (isFaculty()
+          && mySubject(resource.data.get('subjectCode', ''))
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && isMarkInRange(request.resource.data.get('marks', -1))
+          && request.resource.data.get('studentId', '') == resource.data.get('studentId', '')
+          && request.resource.data.get('examType', '') == resource.data.get('examType', ''));
+
+      allow delete: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')));
+    }
+
+    /* ---------- fees (admin only; students read their own, faculty denied) ---------- */
+    match /fees/{feeId} {
+      allow read: if isAdmin()
+        || (isStudent() && resource.data.get('studentId', '') == linkedId());
+      allow create, update, delete: if isAdmin();
+    }
+
+    /* ---------- assignments ---------- */
+    match /assignments/{assignmentId} {
+      allow read: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')))
+        || (isStudent()
+          && isNonEmptyString(profile().get('course', ''))
+          && isNonEmptyString(profile().get('semester', ''))
+          && resource.data.get('course', '') == profile().get('course', '')
+          && String(resource.data.get('semester', '')) == String(profile().get('semester', '')));
+
+      allow create: if isAdmin()
+        || (isFaculty()
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && hasCourseSemester(request.resource.data)
+          && isNonEmptyString(request.resource.data.get('title', ''))
+          && isNonEmptyString(request.resource.data.get('due', ''))
+          && isHttpsOrEmpty(request.resource.data.get('link', '')));
+
+      allow update: if isAdmin()
+        || (isFaculty()
+          && mySubject(resource.data.get('subjectCode', ''))
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && hasCourseSemester(request.resource.data)
+          && isNonEmptyString(request.resource.data.get('title', ''))
+          && isNonEmptyString(request.resource.data.get('due', ''))
+          && isHttpsOrEmpty(request.resource.data.get('link', '')));
+
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- submissions (keyed by assignment + student linkedId) ---------- */
+    match /submissions/{submissionId} {
+      allow read: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')))
+        || (isStudent() && resource.data.get('studentId', '') == linkedId());
+
+      // Students create their own submission for an assignment of their course + semester.
+      allow create: if isAdmin()
+        || (isStudent()
+          && request.resource.data.get('studentId', '') == linkedId()
+          && request.resource.data.get('status', '') == 'Submitted'
+          && request.resource.data.get('marks', null) == null
+          && request.resource.data.get('feedback', '') == ''
+          && isHttpsUrl(request.resource.data.get('driveLink', ''))
+          && isNonEmptyString(request.resource.data.get('assignmentId', ''))
+          && exists(assignmentPath(request.resource.data.assignmentId))
+          && get(assignmentPath(request.resource.data.assignmentId)).data.get('course', '') == profile().get('course', '')
+          && get(assignmentPath(request.resource.data.assignmentId)).data.get('semester', '') == profile().get('semester', '')
+          && request.resource.data.get('subjectCode', '') == get(assignmentPath(request.resource.data.assignmentId)).data.get('subjectCode', '')
+          && request.resource.data.get('course', '') == get(assignmentPath(request.resource.data.assignmentId)).data.get('course', '')
+          && request.resource.data.get('semester', '') == get(assignmentPath(request.resource.data.assignmentId)).data.get('semester', ''));
+
+      // Students can resubmit while pending or when changes are requested.
+      // Faculty can review only submissions in their assigned subjects.
+      allow update: if isAdmin()
+        || (isStudent()
+          && resource.data.get('studentId', '') == linkedId()
+          && resource.data.get('status', '') in ['Submitted', 'Resubmit']
+          && request.resource.data.get('studentId', '') == linkedId()
+          && request.resource.data.get('status', '') == 'Submitted'
+          && isHttpsUrl(request.resource.data.get('driveLink', ''))
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['driveLink', 'status', 'submittedAt', 'resubmittedAt', 'updatedAt']))
+        || (isFaculty()
+          && mySubject(resource.data.get('subjectCode', ''))
+          && request.resource.data.get('status', '') in ['Reviewed', 'Resubmit']
+          && (request.resource.data.get('marks', null) == null
+              || isMarkInRange(request.resource.data.get('marks', -1)))
+          && (request.resource.data.get('status', '') == 'Resubmit'
+              || request.resource.data.get('marks', null) != null)
+          && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'marks', 'feedback', 'reviewedAt', 'reviewedBy', 'reviewedByName', 'updatedAt']));
+
+      allow delete: if isAdmin();
+    }
+
+    /* ---------- timetable ---------- */
+    match /timetable/{slotId} {
+      allow read: if isAdmin() || isFaculty()
+        || (isStudent()
+          && isNonEmptyString(profile().get('course', ''))
+          && isNonEmptyString(profile().get('semester', ''))
+          && resource.data.get('course', '') == profile().get('course', '')
+          && String(resource.data.get('semester', '')) == String(profile().get('semester', '')));
+
+      allow create: if isAdmin()
+        || (isFaculty()
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && request.resource.data.get('facultyId', '') == linkedId()
+          && hasCourseSemester(request.resource.data)
+          && request.resource.data.get('day', '') in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+          && isNonEmptyString(request.resource.data.get('slot', '')));
+
+      allow update: if isAdmin()
+        || (isFaculty()
+          && mySubject(resource.data.get('subjectCode', ''))
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && request.resource.data.get('facultyId', '') == linkedId()
+          && hasCourseSemester(request.resource.data)
+          && request.resource.data.get('day', '') in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+          && isNonEmptyString(request.resource.data.get('slot', '')));
+
+      allow delete: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')));
+    }
+
+    /* ---------- exams ---------- */
+    match /exams/{examId} {
+      allow read: if isAdmin() || isFaculty()
+        || (isStudent()
+          && isNonEmptyString(profile().get('course', ''))
+          && isNonEmptyString(profile().get('semester', ''))
+          && resource.data.get('course', '') == profile().get('course', '')
+          && String(resource.data.get('semester', '')) == String(profile().get('semester', '')));
+
+      allow create: if isAdmin()
+        || (isFaculty()
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && hasCourseSemester(request.resource.data)
+          && isNonEmptyString(request.resource.data.get('examType', ''))
+          && isNonEmptyString(request.resource.data.get('date', ''))
+          && isNonEmptyString(request.resource.data.get('time', '')));
+
+      allow update: if isAdmin()
+        || (isFaculty()
+          && mySubject(resource.data.get('subjectCode', ''))
+          && mySubject(request.resource.data.get('subjectCode', ''))
+          && hasCourseSemester(request.resource.data)
+          && isNonEmptyString(request.resource.data.get('examType', ''))
+          && isNonEmptyString(request.resource.data.get('date', ''))
+          && isNonEmptyString(request.resource.data.get('time', '')));
+
+      allow delete: if isAdmin()
+        || (isFaculty() && mySubject(resource.data.get('subjectCode', '')));
+    }
+
+    /* ---------- notices ---------- */
+    match /notices/{noticeId} {
+      allow read: if isActive();
+
+      allow create: if isAdmin()
+        || (isFaculty() && request.resource.data.get('authorId', '') == request.auth.uid);
+
+      allow update: if isAdmin()
+        || (isFaculty()
+          && resource.data.get('authorId', '') == request.auth.uid
+          && request.resource.data.get('authorId', '') == request.auth.uid);
+
+      allow delete: if isAdmin()
+        || (isFaculty() && resource.data.get('authorId', '') == request.auth.uid);
+    }
+
+    /* ---------- internal metadata (manual seeding marker etc.) ---------- */
+    match /_meta/{docId} {
+      allow read, write: if isAdmin();
+    }
+
+    /* ---------- explicit deny for everything else ---------- */
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

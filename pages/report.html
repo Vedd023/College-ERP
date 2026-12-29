@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Report Card | EduNexus ERP</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body data-auto-heading="false">
+  <div class="app-layout">
+    <div class="main-content">
+      <main class="page-content" id="reportContent"></main>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase-config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script>
+    (function () {
+      const container = document.getElementById('reportContent');
+      const esc = Utils.escapeHtml;
+
+      function renderLoading() {
+        container.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'loading', title: 'Loading report…' })}</div>`;
+      }
+
+      function renderError(err) {
+        container.innerHTML = `<div class="card">${Utils.errorState(
+          Auth.friendlyError(err, 'Could not load report.'),
+          'Retry',
+          'id="retryReport"'
+        )}</div>`;
+        document.getElementById('retryReport')?.addEventListener('click', loadReport);
+      }
+
+      function gradeLetter(marks) {
+        const m = Number(marks);
+        if (!Number.isFinite(m)) return '—';
+        if (m >= 90) return 'A+';
+        if (m >= 80) return 'A';
+        if (m >= 70) return 'B+';
+        if (m >= 60) return 'B';
+        if (m >= 50) return 'C';
+        if (m >= 40) return 'D';
+        return 'F';
+      }
+
+      async function loadReport() {
+        renderLoading();
+        try {
+          const user = Sidebar.getUser() || Auth.currentUser();
+          if (!user) {
+            container.innerHTML = `<div class="card">${Utils.emptyState('Not signed in', 'Please sign in to view your report.')}</div>`;
+            return;
+          }
+          if (user.role !== 'student') {
+            container.innerHTML = `<div class="card">${Utils.emptyState('Student only', 'Report cards are available to students.')}</div>`;
+            return;
+          }
+
+          const uid = user.id || user.linkedId || '';
+          const [student, attendance, grades, fees] = await Promise.all([
+            Store.getItemById('students', uid),
+            Store.queryWhere('attendance', 'studentId', '==', uid),
+            Store.queryWhere('grades', 'studentId', '==', uid),
+            Store.queryWhere('fees', 'studentId', '==', uid)
+          ]);
+
+          const name = (student && student.name) || (user.name || '—');
+          const studentId = (student && student.studentId) || '—';
+          const course = (student && student.course) || (user.course || '—');
+          const semester = (student && student.semester) || (user.semester || '—');
+
+          const present = attendance.filter(a => a.status === 'present').length;
+          const attendancePct = attendance.length ? Math.round((present / attendance.length) * 100) : 0;
+          const validGrades = grades.filter(g => g.marks != null && g.marks !== '');
+          const avgMarks = validGrades.length ? Math.round(validGrades.reduce((s, g) => s + Number(g.marks), 0) / validGrades.length) : 0;
+          const feeRecord = fees.length ? fees[0] : null;
+          const feeExpected = feeRecord ? Number(feeRecord.expected || 0) : 0;
+          const feeCollected = feeRecord ? Number(feeRecord.collected || 0) : 0;
+          const feeBalance = feeExpected - feeCollected;
+          const feeStatus = feeRecord ? feeRecord.status : '—';
+
+          // Academic score
+          let assignments = [], submissions = [];
+          if (course !== '—' && semester !== '—') {
+            assignments = await Store.queryWheres('assignments', [['course', '==', course], ['semester', '==', semester]]);
+            submissions = await Store.queryWhere('submissions', 'studentId', '==', uid);
+          }
+          const subMap = {};
+          submissions.forEach(s => { subMap[s.assignmentId] = s; });
+          let onTimeCount = 0, dueCount = 0;
+          assignments.forEach(a => {
+            const sub = subMap[a.id];
+            if (sub && sub.status === 'Submitted') {
+              dueCount++;
+              if (sub.submittedAt) {
+                const subDate = sub.submittedAt.toDate ? sub.submittedAt.toDate() : new Date(sub.submittedAt);
+                const dueDate = new Date(a.due + 'T23:59:59+05:30');
+                if (subDate <= dueDate) onTimeCount++;
+              }
+            } else if (sub) {
+              dueCount++;
+            }
+          });
+          const onTimePct = dueCount ? Math.round((onTimeCount / dueCount) * 100) : 0;
+
+          const parts = [];
+          if (attendance.length > 0) parts.push({ w: 0.5, v: attendancePct });
+          if (validGrades.length > 0) parts.push({ w: 0.35, v: avgMarks });
+          if (dueCount > 0) parts.push({ w: 0.15, v: onTimePct });
+          let academicScore = 0, totalWeight = 0;
+          parts.forEach(p => { academicScore += p.w * p.v; totalWeight += p.w; });
+          if (totalWeight > 0) academicScore = Math.round(academicScore / totalWeight);
+
+          const rows = grades.map(g => {
+            const marks = g.marks != null && g.marks !== '' ? Number(g.marks) : null;
+            return `
+              <tr>
+                <td>${esc(g.subjectCode || '—')}</td>
+                <td>${esc(g.examType || '—')}</td>
+                <td>${marks !== null ? esc(String(marks)) : '—'}</td>
+                <td>${marks !== null ? esc(gradeLetter(marks)) : '—'}</td>
+                <td>${esc(Utils.formatDate(g.date))}</td>
+              </tr>
+            `;
+          }).join('') || '<tr><td colspan="5" class="text-center">No grades recorded yet.</td></tr>';
+
+          const attRows = attendance.map(a => `
+            <tr>
+              <td>${esc(a.subjectCode || '—')}</td>
+              <td>${esc(Utils.formatDate(a.date))}</td>
+              <td><span class="badge badge-${a.status === 'present' ? 'success' : a.status === 'late' ? 'warning' : 'danger'}">${esc(a.status)}</span></td>
+            </tr>
+          `).join('') || '<tr><td colspan="3" class="text-center">No attendance records yet.</td></tr>';
+
+          container.innerHTML = `
+            <div class="page-heading" style="margin-bottom:24px;">
+              <div>
+                <h1>Report Card</h1>
+                <p>${esc(course)} · Semester ${esc(semester)} · ${Utils.formatDate(new Date())}</p>
+              </div>
+              <div class="dashboard-controls">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">${Icons.get('print', 15)}<span>Print / Save as PDF</span></button>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px;">
+              <div class="grad-card grad-lavender" style="flex:1; min-width:200px; padding:20px;">
+                <div class="grad-label">Attendance</div>
+                <div class="grad-value">${attendancePct}%</div>
+                <div class="grad-sub">${present} of ${attendance.length} classes present</div>
+              </div>
+              <div class="grad-card grad-teal" style="flex:1; min-width:200px; padding:20px;">
+                <div class="grad-label">Average Marks</div>
+                <div class="grad-value">${avgMarks}</div>
+                <div class="grad-sub">/${validGrades.length} grade${validGrades.length !== 1 ? 's' : ''} recorded</div>
+              </div>
+              <div class="grad-card grad-periwinkle" style="flex:1; min-width:200px; padding:20px;">
+                <div class="grad-label">Academic Score</div>
+                <div class="grad-value">${academicScore}</div>
+                <div class="grad-sub">/ 100</div>
+              </div>
+              <div class="grad-card grad-rose" style="flex:1; min-width:200px; padding:20px;">
+                <div class="grad-label">Fee Balance</div>
+                <div class="grad-value">${Utils.formatCurrency(feeBalance)}</div>
+                <div class="grad-sub">Status: ${esc(feeStatus)}</div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:16px; flex-wrap:wrap; margin-bottom:24px;">
+              <div class="card" style="flex:1; min-width:300px;">
+                <div class="card-header"><h3>Grades</h3></div>
+                <div class="table-wrapper">
+                  <table>
+                    <thead><tr><th>Subject</th><th>Exam</th><th>Marks</th><th>Grade</th><th>Date</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                  </table>
+                </div>
+              </div>
+              <div class="card" style="flex:1; min-width:300px;">
+                <div class="card-header"><h3>Attendance</h3></div>
+                <div class="table-wrapper">
+                  <table>
+                    <thead><tr><th>Subject</th><th>Date</th><th>Status</th></tr></thead>
+                    <tbody>${attRows}</tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+            <div class="card mt-3" style="max-width:640px; margin:0 auto;">
+              <div class="card-header"><h3>Fee Summary</h3></div>
+              <table style="width:100%; border-collapse:collapse;">
+                <tr><td style="padding:10px; border-bottom:1px solid var(--border);">Expected</td><td style="padding:10px; border-bottom:1px solid var(--border); text-align:right;">${Utils.formatCurrency(feeExpected)}</td></tr>
+                <tr><td style="padding:10px; border-bottom:1px solid var(--border);">Collected</td><td style="padding:10px; border-bottom:1px solid var(--border); text-align:right;">${Utils.formatCurrency(feeCollected)}</td></tr>
+                <tr><td style="padding:10px; font-weight:600;">Balance</td><td style="padding:10px; text-align:right; font-weight:600;">${Utils.formatCurrency(feeBalance)}</td></tr>
+                <tr><td style="padding:10px;">Status</td><td style="padding:10px;"><span class="badge badge-${feeStatus === 'paid' ? 'success' : feeStatus === 'partial' ? 'warning' : 'danger'}">${esc(feeStatus)}</span></td></tr>
+              </table>
+            </div>
+
+            <p class="small muted" style="text-align:center; margin-top:24px;">EduNexus ERP — Generated ${Utils.formatDate(new Date())}</p>
+          `;
+        } catch (err) {
+          renderError(err);
+        }
+      }
+
+      window.ReportModule = { init: loadReport };
+
+      Auth.guard(['student']).then(user => {
+        if (!user) return;
+        Sidebar.init();
+        loadReport();
+      });
+    })();
+  </script>
+</body>
+
+</html>

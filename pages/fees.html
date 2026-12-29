@@ -7,29 +7,17 @@
   <title>Fees | EduNexus ERP</title>
   <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
-<body>
+<body data-auto-heading="false">
   <div class="app-layout">
-    <aside class="sidebar" id="sidebar"></aside>
     <div class="main-content">
-      <header class="topbar">
-        <div class="topbar-left"><button class="hamburger" id="hamburger">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="6" width="18" height="2.5"/>
-              <rect x="3" y="11" width="18" height="2.5"/>
-              <rect x="3" y="16" width="18" height="2.5"/>
-            </svg>
-          </button>
-<h1>Fee Management</h1></div>
-        <div class="topbar-right"></div>
-      </header>
       <main class="page-content" id="feesContent">
         <div class="toolbar">
           <div class="toolbar-left">
-            <input type="text" class="search-input" id="searchFees" placeholder="Search by student name or ID...">
+            <input type="text" class="search-input" id="searchFees" placeholder="Search by student name or ID..." aria-label="Search fees">
           </div>
           <div class="toolbar-right hidden" id="feeActions">
-            <button class="btn btn-secondary btn-sm" onclick="FeesModule.exportCSV()"><span data-icon="download" data-icon-size="15" style="display:inline-flex"></span> Export CSV</button>
-            <button class="btn btn-primary btn-sm" onclick="FeesModule.openAddModal()">+ Add Fee</button>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="FeesModule.exportCSV()"><span data-icon="download" data-icon-size="15" style="display:inline-flex"></span> Export CSV</button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="FeesModule.openAddModal()">+ Add Fee</button>
           </div>
         </div>
 
@@ -40,7 +28,7 @@
             <table id="feesTable">
               <thead>
                 <tr>
-                  <th>Student</th><th>ID</th><th>Semester</th><th>Expected</th><th>Collected</th><th>Balance</th><th>Status</th><th>Actions</th>
+                  <th>Student</th><th>ID</th><th>Semester</th><th>Due Date</th><th>Expected</th><th>Collected</th><th>Balance</th><th>Status</th><th>Actions</th>
                 </tr>
               </thead>
               <tbody id="feesTableBody"></tbody>
@@ -51,63 +39,58 @@
     </div>
   </div>
 
-  <!-- Edit Fee Modal -->
+  <!-- Add/Edit Fee Modal -->
   <div class="modal-overlay" id="feeModal">
-    <div class="modal" style="max-width:420px">
+    <div class="modal" style="max-width:480px">
       <div class="modal-header">
-        <h3 id="feeModalTitle">Update Fee</h3>
-        <button class="modal-close" onclick="Utils.closeModal('feeModal')">&times;</button>
+        <h3 id="feeModalTitle">Add Fee Record</h3>
+        <button class="modal-close" type="button" aria-label="Close" onclick="Utils.closeModal('feeModal')">&times;</button>
       </div>
       <form id="feeForm">
         <input type="hidden" name="id">
         <div class="form-row">
           <div class="form-group">
-            <label>Student</label>
+            <label for="feeStudentSelect">Student</label>
             <select name="studentId" id="feeStudentSelect" class="form-control" required></select>
             <div class="form-error"></div>
           </div>
           <div class="form-group">
-            <label>Total Amount (â‚¹)</label>
-            <input type="number" name="totalAmount" class="form-control" required min="0">
+            <label for="feeTotalAmount">Total Amount (₹)</label>
+            <input type="number" name="totalAmount" id="feeTotalAmount" class="form-control" required min="1" step="1" placeholder="e.g. 50000">
             <div class="form-error"></div>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Amount Paid (â‚¹)</label>
-            <input type="number" name="paidAmount" class="form-control" required min="0">
+            <label for="feePaidAmount">Amount Paid (₹)</label>
+            <input type="number" name="paidAmount" id="feePaidAmount" class="form-control" required min="0" step="1" placeholder="e.g. 20000">
             <div class="form-error"></div>
           </div>
           <div class="form-group">
-            <label>Semester</label>
-            <input type="text" name="semester" class="form-control" required>
-            <div class="form-error"></div>
-          </div>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Status</label>
-            <select name="status" class="form-control" required>
-              <option value="paid">Paid</option>
-              <option value="partial">Partial</option>
-              <option value="unpaid">Unpaid</option>
+            <label for="feeSemester">Semester</label>
+            <select name="semester" id="feeSemester" class="form-control" required>
+              <option value="">Select</option>
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+              <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
             </select>
-          </div>
-          <div class="form-group">
-            <label>Due Date</label>
-            <input type="date" name="dueDate" class="form-control" required>
             <div class="form-error"></div>
           </div>
         </div>
+        <div class="form-group">
+          <label for="feeDueDate">Due Date</label>
+          <input type="date" name="dueDate" id="feeDueDate" class="form-control" required>
+          <div class="form-error"></div>
+        </div>
+        <p class="small muted" style="margin:0 0 10px">Payment status is calculated automatically from the amounts (Paid / Partial / Unpaid).</p>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="Utils.closeModal('feeModal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="submit" class="btn btn-primary" id="saveFeeBtn">Save</button>
         </div>
       </form>
     </div>
   </div>
 
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="../assets/js/firebase-config.js"></script>
@@ -116,15 +99,11 @@
   <script src="../assets/js/utils.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script src="../assets/js/sidebar.js"></script>
-  <script src="../data/seed.js"></script>
   <script src="../assets/js/fees.js"></script>
   <script>
-    seedData();
-    Auth.guard([]).then(user => {
+    Auth.guard(['admin', 'student']).then(user => {
       if (user) { Sidebar.init(); FeesModule.init(user); }
     });
   </script>
 </body>
 </html>
-
-

@@ -231,35 +231,25 @@
 
         const studentData = {
           name: document.getElementById('name').value.trim(),
-          studentId: document.getElementById('studentId').value.trim(),
+          studentId: document.getElementById('studentId').value.trim().toUpperCase(),
           course: document.getElementById('course').value,
           semester: document.getElementById('semester').value,
-          email: email,
           phone: Utils.normalizePhone(document.getElementById('phone').value),
           gender: document.getElementById('gender').value
         };
 
-        // 1. Create Student record in Firestore
-        const studentRec = await Store.createItem('students', studentData);
-
-        // 2. Create Auth User + Profile
-        const profileData = {
-          name: studentData.name,
-          role: 'student',
-          linkedId: studentRec.id
-        };
-
+        // Auth-first registration: Auth account, then users/{uid}, students/{uid} and loginIds/{ID}.
         if (isGoogleSignup) {
-          await Auth.completeGoogleProfile(googleUid, email, profileData);
+          await Auth.completeGoogleProfile(googleUid, email, studentData);
           sessionStorage.removeItem('google_reg');
         } else {
-          await Auth.register(email, passwordEl.value, profileData);
+          await Auth.register(email, passwordEl.value, studentData);
         }
 
         sessionStorage.setItem('justLoggedIn', 'true');
         window.location.href = 'pages/dashboard.html';
       } catch (err) {
-        showRegisterError(err.message || 'Registration failed');
+        showRegisterError(err.message || Auth.friendlyError(err, 'Registration failed'));
         btn.disabled = false;
         btn.textContent = 'Create account';
       }

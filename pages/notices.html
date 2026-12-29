@@ -25,6 +25,54 @@
     </div>
   </div>
 
+  <!-- Create/Edit Notice Modal -->
+  <div class="modal-overlay" id="noticeModal">
+    <div class="modal" style="max-width:640px">
+      <div class="modal-header">
+        <h3 id="noticeModalTitle">New Notice</h3>
+        <button class="modal-close" type="button" aria-label="Close" onclick="NoticesModule.closeModal()">&times;</button>
+      </div>
+      <form id="noticeForm" novalidate>
+        <input type="hidden" name="id">
+        <div class="modal-body">
+          <div class="form-group">
+            <label for="noticeTitle">Title *</label>
+            <input type="text" name="title" id="noticeTitle" class="form-control" placeholder="e.g. Mid-term schedule released" required maxlength="160">
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="noticeBody">Message *</label>
+            <textarea name="body" id="noticeBody" class="form-control" rows="4" placeholder="Write your announcement…" required maxlength="2000"></textarea>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="noticeAudience">Audience *</label>
+              <select name="audienceType" id="noticeAudience" class="form-control" required>
+                <option value="all">Everyone</option>
+                <option value="course">A specific course</option>
+                <option value="semester">A specific semester</option>
+              </select>
+              <div class="form-error"></div>
+            </div>
+            <div class="form-group">
+              <label for="noticeAudienceValue">Value</label>
+              <select name="audienceValue" id="noticeAudienceValue" class="form-control">
+                <option value="">—</option>
+              </select>
+              <div class="form-error"></div>
+              <p class="form-hint" style="margin-top:6px;">Leave value blank when audience is "Everyone".</p>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="NoticesModule.closeModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="noticeSaveBtn">Publish Notice</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -38,42 +86,106 @@
     (function () {
       const list = document.getElementById('noticesList');
       const actions = document.getElementById('noticeActions');
+      const modal = document.getElementById('noticeModal');
+      const form = document.getElementById('noticeForm');
       const esc = Utils.escapeHtml;
+
+      let currentUser = null;
+      let allCourses = [];
+      let allNotices = [];
+      let readIds = new Set();
+
+      function readNoticeIds() {
+        try { return new Set(JSON.parse(localStorage.getItem(`erp_read_notices_${currentUser.id}`) || '[]')); } catch (_) { return new Set(); }
+      }
+      function saveNoticeIds(set) {
+        try { localStorage.setItem(`erp_read_notices_${currentUser.id}`, JSON.stringify(Array.from(set))); } catch (_) {}
+      }
+
+      function audienceLabel(n) {
+        if (!n.audienceType || n.audienceType === 'all') return 'Everyone';
+        if (n.audienceType === 'course') return `Course: ${esc(n.audienceValue || '—')}`;
+        return `Semester: ${esc(n.audienceValue || '—')}`;
+      }
+
+      function matchesAudience(n) {
+        if (!n.audienceType || n.audienceType === 'all') return true;
+        if (n.audienceType === 'semester') return String(n.audienceValue) === String(currentUser.semester || '');
+        if (n.audienceType === 'course') return String(n.audienceValue) === String(currentUser.course || '');
+        return true;
+      }
 
       function renderEmpty(msg) {
         list.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'empty', title: 'No notices yet', message: msg || 'New announcements will appear here.' })}</div>`;
       }
 
       function renderNotices(notices) {
-        if (!notices.length) return renderEmpty();
-        list.innerHTML = notices.map(n => {
+        const visible = notices.filter(matchesAudience);
+        if (!visible.length) return renderEmpty('No notices for your course or semester yet.');
+        list.innerHTML = visible.map(n => {
           const when = n.createdAt ? Utils.formatDateTime(n.createdAt) : '';
-          const audience = !n.audienceType || n.audienceType === 'all'
-            ? 'Everyone'
-            : (n.audienceType === 'course' ? `Course: ${n.audienceValue || '—'}` : `Semester: ${n.audienceValue || '—'}`);
+          const isRead = readIds.has(n.id);
+          const isAuthor = currentUser && (n.authorId === currentUser.id || n.authorId === currentUser.linkedId);
+          const canEdit = (currentUser.role === 'admin') || (currentUser.role === 'faculty' && isAuthor);
           const body = esc(n.body || n.message || '').replace(/\n/g, '<br>');
-          return `<article class="card notice-card">
-            <div class="notice-card-head">
-              <span class="badge badge-info">${esc(audience)}</span>
-              ${when ? `<time class="small muted">${esc(when)}</time>` : ''}
-            </div>
-            <h3>${esc(n.title || 'Notice')}</h3>
-            <p>${body}</p>
-            <div class="small muted">Posted by ${esc(n.authorName || 'Administration')}</div>
-          </article>`;
+          return `
+            <article class="card notice-card" style="position:relative;">
+              <div class="notice-card-head" style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+                <div>
+                  <span class="badge badge-info">${esc(audienceLabel(n))}</span>
+                  ${when ? `<time class="small muted">${esc(when)}</time>` : ''}
+                </div>
+                ${canEdit ? `
+                  <div style="display:flex; gap:6px;">
+                    <button type="button" class="btn-icon btn-sm" onclick="NoticesModule.editNotice('${esc(n.id)}')" title="Edit" aria-label="Edit notice ${esc(n.title || '').slice(0,40)}">${Icons.get('edit', 14)}</button>
+                    <button type="button" class="btn-icon btn-sm" onclick="NoticesModule.deleteNotice('${esc(n.id)}', '${esc(n.title || 'Notice').slice(0,60)}')" title="Delete" aria-label="Delete notice ${esc(n.title || '').slice(0,40)}">${Icons.get('trash', 14)}</button>
+                  </div>
+                ` : ''}
+              </div>
+              <h3 style="margin:8px 0 4px;">${esc(n.title || 'Notice')}</h3>
+              <p>${body}</p>
+              <div class="small muted" style="margin-top:6px;">Posted by ${esc(n.authorName || 'Administration')}${isRead ? ' · <span style="color:var(--success-text);">Read</span>' : ''}</div>
+            </article>`;
         }).join('');
+      }
+
+      async function loadCourses() {
+        try {
+          const snap = await db.collection('courses').get();
+          allCourses = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        } catch (_) { allCourses = []; }
+      }
+
+      function renderAudienceSelect() {
+        const sel = document.getElementById('noticeAudienceValue');
+        if (!sel) return;
+        sel.innerHTML = '<option value="">—</option>';
+        const type = document.getElementById('noticeAudience').value;
+        if (type === 'course') {
+          allCourses.forEach(c => {
+            sel.innerHTML += `<option value="${esc(c.code)}">${esc(c.code)} — ${esc(c.name || '')}</option>`;
+          });
+        } else if (type === 'semester') {
+          [1, 2, 3, 4, 5, 6, 7, 8].forEach(n => {
+            sel.innerHTML += `<option value="${n}">Semester ${n}</option>`;
+          });
+        } else {
+          sel.innerHTML = '<option value="">—</option>';
+          sel.disabled = true;
+        }
       }
 
       async function loadNotices() {
         list.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'loading', title: 'Loading notices…' })}</div>`;
         try {
           const snap = await db.collection('notices').limit(60).get();
-          const notices = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
+          allNotices = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => {
             const ta = a.createdAt && a.createdAt.toDate ? a.createdAt.toDate().getTime() : 0;
             const tb = b.createdAt && b.createdAt.toDate ? b.createdAt.toDate().getTime() : 0;
             return tb - ta;
           });
-          renderNotices(notices);
+          readIds = readNoticeIds();
+          renderNotices(allNotices);
         } catch (err) {
           list.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'error', title: 'Could not load notices', message: 'Please check your connection and try again.', actionLabel: 'Retry', actionAttrs: 'id="retryNotices"' })}</div>`;
           const retry = document.getElementById('retryNotices');
@@ -81,10 +193,118 @@
         }
       }
 
+      async function init() {
+        await loadCourses();
+        const canPost = currentUser.role === 'admin' || currentUser.role === 'faculty';
+        actions.innerHTML = canPost
+          ? `<button type="button" class="btn btn-primary btn-sm" onclick="NoticesModule.openCreateModal()">${Icons.get('plus', 15)}<span>Post Notice</span></button>`
+          : '';
+
+        document.getElementById('noticeAudience')?.addEventListener('change', renderAudienceSelect);
+
+        form.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          if (!Utils.validateForm('noticeForm')) return;
+          const btn = document.getElementById('noticeSaveBtn');
+          btn.disabled = true; btn.textContent = 'Publishing…';
+          try {
+            const id = form.id.value;
+            const audienceType = form.audienceType.value;
+            const audienceValue = form.audienceValue.value || '';
+            const payload = {
+              title: String(form.title.value || '').trim(),
+              body: String(form.body.value || '').trim(),
+              audienceType,
+              audienceValue,
+              authorId: currentUser.id || currentUser.linkedId || '',
+              authorName: currentUser.name || currentUser.email || 'Administration',
+              updatedAt: Store.timestamp()
+            };
+            if (!payload.audienceValue) delete payload.audienceValue;
+
+            if (id) {
+              await Store.updateItem('notices', id, payload);
+              Utils.showToast('Notice updated', 'success');
+            } else {
+              payload.createdAt = Store.timestamp();
+              await Store.createItem('notices', payload);
+              Utils.showToast('Notice published', 'success');
+            }
+            NoticesModule.closeModal();
+            await loadNotices();
+          } catch (err) {
+            Utils.showToast(Auth.friendlyError(err, 'Could not save the notice'), 'error');
+          } finally {
+            btn.disabled = false; btn.textContent = 'Publish Notice';
+          }
+        });
+
+        await loadNotices();
+      }
+
+      const NoticesModule = {
+        init,
+        openCreateModal() {
+          form.reset();
+          form.id.value = '';
+          document.getElementById('noticeModalTitle').textContent = 'New Notice';
+          document.getElementById('noticeSaveBtn').textContent = 'Publish Notice';
+          renderAudienceSelect();
+          Utils.openModal('noticeModal');
+        },
+        async editNotice(id) {
+          const n = allNotices.find(x => x.id === id);
+          if (!n) return;
+          const canEdit = currentUser.role === 'admin' || (currentUser.role === 'faculty' && (n.authorId === currentUser.id || n.authorId === currentUser.linkedId));
+          if (!canEdit) {
+            Utils.showToast('You can only edit notices you posted.', 'error');
+            return;
+          }
+          form.id.value = n.id;
+          form.title.value = n.title || '';
+          form.body.value = n.body || n.message || '';
+          form.audienceType.value = n.audienceType || 'all';
+          form.audienceValue.value = n.audienceValue || '';
+          document.getElementById('noticeModalTitle').textContent = 'Edit Notice';
+          document.getElementById('noticeSaveBtn').textContent = 'Update Notice';
+          renderAudienceSelect();
+          Utils.openModal('noticeModal');
+        },
+        async deleteNotice(id, title) {
+          const n = allNotices.find(x => x.id === id);
+          if (!n) return;
+          const canDelete = currentUser.role === 'admin' || (currentUser.role === 'faculty' && (n.authorId === currentUser.id || n.authorId === currentUser.linkedId));
+          if (!canDelete) {
+            Utils.showToast('You can only delete notices you posted.', 'error');
+            return;
+          }
+          const ok = await Utils.confirmDialog({
+            title: 'Delete notice?',
+            message: `"${title || 'This notice'}" will be permanently removed.`,
+            confirmText: 'Delete notice',
+            danger: true
+          });
+          if (!ok) return;
+          try {
+            await Store.deleteItem('notices', id);
+            Utils.showToast('Notice deleted', 'success');
+            await loadNotices();
+          } catch (err) {
+            Utils.showToast(Auth.friendlyError(err, 'Could not delete the notice'), 'error');
+          }
+        },
+        closeModal() {
+          Utils.closeModal('noticeModal');
+        }
+      };
+
+      window.NoticesModule = NoticesModule;
+
       Auth.guard([]).then(user => {
         if (!user) return;
+        currentUser = user;
         Sidebar.init();
-        loadNotices();
+        NoticesModule.init();
       });
     })();
   </script>

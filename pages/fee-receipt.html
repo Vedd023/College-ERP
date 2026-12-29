@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fee Receipt | EduNexus ERP</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body data-auto-heading="false">
+  <div class="app-layout">
+    <div class="main-content">
+      <main class="page-content" id="receiptContent"></main>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase-config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script>
+    (function () {
+      const container = document.getElementById('receiptContent');
+      const esc = Utils.escapeHtml;
+
+      function renderLoading() {
+        container.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'loading', title: 'Loading fee receipt…' })}</div>`;
+      }
+
+      function renderError(err) {
+        container.innerHTML = `<div class="card">${Utils.errorState(
+          Auth.friendlyError(err, 'Could not load fee receipt.'),
+          'Retry',
+          'id="retryReceipt"'
+        )}</div>`;
+        document.getElementById('retryReceipt')?.addEventListener('click', loadReceipt);
+      }
+
+      async function loadReceipt() {
+        renderLoading();
+        try {
+          const user = Sidebar.getUser() || Auth.currentUser();
+          if (!user) {
+            container.innerHTML = `<div class="card">${Utils.emptyState('Not signed in', 'Please sign in to view your fee receipt.')}</div>`;
+            return;
+          }
+
+          let feeRecords;
+          if (user.role === 'admin') {
+            feeRecords = await Store.getItems('fees');
+          } else if (user.role === 'student') {
+            feeRecords = await Store.queryWhere('fees', 'studentId', '==', (user.id || user.linkedId || ''));
+          } else {
+            container.innerHTML = `<div class="card">${Utils.emptyState('Not available', 'Fee receipts are available to students and administrators.')}</div>`;
+            return;
+          }
+
+          if (!feeRecords.length) {
+            container.innerHTML = `<div class="card">${Utils.emptyState('No fee records', 'No fee records found.')}</div>`;
+            return;
+          }
+
+          // Admin: show first record or let them pick; Student: show their record
+          const record = feeRecords[0];
+          const student = await Store.getItemById('students', record.studentId);
+          const name = (student && student.name) || (user.role === 'student' ? (user.name || '—') : '—');
+          const studentId = (student && student.studentId) || '—';
+          const course = (student && student.course) || '—';
+          const semester = (student && student.semester) || '—';
+
+          const expected = Number(record.expected || 0);
+          const collected = Number(record.collected || 0);
+          const balance = expected - collected;
+          const status = record.status || '—';
+          const dueDate = record.dueDate ? Utils.formatDate(record.dueDate) : '—';
+
+          container.innerHTML = `
+            <div class="page-heading" style="margin-bottom:24px;">
+              <div>
+                <h1>Fee Receipt</h1>
+                <p>${esc(course)} · Semester ${esc(semester)} · ${Utils.formatDate(new Date())}</p>
+              </div>
+              <div class="dashboard-controls">
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">${Icons.get('print', 15)}<span>Print / Save as PDF</span></button>
+              </div>
+            </div>
+
+            <div class="card" style="max-width:640px; margin:0 auto;">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:20px;">
+                <div>
+                  <div style="font-size:0.8rem; color:var(--text-secondary); text-transform:uppercase; letter-spacing:0.08em;">EduNexus ERP</div>
+                  <div style="font-size:1.5rem; font-weight:700; margin:4px 0 2px;">Fee Receipt</div>
+                  <div class="small muted">Receipt generated ${Utils.formatDate(new Date())}</div>
+                </div>
+                <div style="text-align:right;">
+                  <span class="badge badge-${status === 'paid' ? 'success' : status === 'partial' ? 'warning' : 'danger'}">${esc(status)}</span>
+                </div>
+              </div>
+
+              <div style="border:1px solid var(--border); border-radius:16px; padding:20px; margin-bottom:20px;">
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.86rem;">
+                  <strong>Student:</strong> <span>${esc(name)}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.86rem;">
+                  <strong>Student ID:</strong> <span>${esc(studentId)}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.86rem;">
+                  <strong>Course:</strong> <span>${esc(course)}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.86rem;">
+                  <strong>Semester:</strong> <span>${esc(String(semester))}</span>
+                </div>
+                ${dueDate !== '—' ? `<div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:0.86rem;">
+                  <strong>Due Date:</strong> <span>${esc(dueDate)}</span>
+                </div>` : ''}
+              </div>
+
+              <table style="width:100%; border-collapse:collapse;">
+                <tr><td style="padding:12px; border-bottom:1px solid var(--border);">Amount Expected</td><td style="padding:12px; border-bottom:1px solid var(--border); text-align:right;">${Utils.formatCurrency(expected)}</td></tr>
+                <tr><td style="padding:12px; border-bottom:1px solid var(--border);">Amount Collected</td><td style="padding:12px; border-bottom:1px solid var(--border); text-align:right;">${Utils.formatCurrency(collected)}</td></tr>
+                <tr><td style="padding:12px; font-weight:600;">Balance Due</td><td style="padding:12px; text-align:right; font-weight:600;">${Utils.formatCurrency(balance)}</td></tr>
+              </table>
+
+              ${balance <= 0 ? `<p style="color:var(--success-text); font-weight:600; margin-top:16px; text-align:center;">This fee has been paid in full. Thank you!</p>` : ''}
+            </div>
+
+            <p class="small muted" style="text-align:center; margin-top:24px;">EduNexus ERP — This is a computer-generated receipt. No signature required.</p>
+          `;
+        } catch (err) {
+          renderError(err);
+        }
+      }
+
+      window.ReceiptModule = { init: loadReceipt };
+
+      Auth.guard(['admin', 'student']).then(user => {
+        if (!user) return;
+        Sidebar.init();
+        loadReceipt();
+      });
+    })();
+  </script>
+</body>
+
+</html>

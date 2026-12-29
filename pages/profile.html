@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <link rel="icon" type="image/svg+xml" href="../assets/img/favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>My Profile | EduNexus ERP</title>
+  <link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+
+<body data-auto-heading="false">
+  <div class="app-layout">
+    <div class="main-content">
+      <main class="page-content" id="profileContent"></main>
+    </div>
+  </div>
+
+  <!-- Change Password Modal -->
+  <div class="modal-overlay" id="profilePasswordModal">
+    <div class="modal" style="max-width:480px">
+      <div class="modal-header">
+        <h3 id="pwdModalTitle">Change Password</h3>
+        <button class="modal-close" type="button" aria-label="Close" onclick="Utils.closeModal('profilePasswordModal')">&times;</button>
+      </div>
+      <form id="profilePasswordForm" novalidate>
+        <div class="modal-body">
+          <p class="form-hint">Use at least 6 characters. You will stay signed in after changing your password.</p>
+          <div class="form-group">
+            <label for="pwdCurrent">Current password</label>
+            <input type="password" id="pwdCurrent" name="current" class="form-control" autocomplete="current-password" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="pwdNew">New password</label>
+            <input type="password" id="pwdNew" name="next" class="form-control" autocomplete="new-password" minlength="6" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-group">
+            <label for="pwdConfirm">Confirm new password</label>
+            <input type="password" id="pwdConfirm" name="confirm" class="form-control" autocomplete="new-password" minlength="6" required>
+            <div class="form-error"></div>
+          </div>
+          <div class="form-error" id="pwdFormError" role="alert"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="Utils.closeModal('profilePasswordModal')">Cancel</button>
+          <button type="submit" class="btn btn-primary" id="pwdSubmit">Update password</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+  <script src="../assets/js/firebase-config.js"></script>
+  <script src="../assets/js/icons.js"></script>
+  <script src="../assets/js/storage.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/sidebar.js"></script>
+  <script>
+    (function () {
+      const container = document.getElementById('profileContent');
+      const esc = Utils.escapeHtml;
+      const ROLE_LABEL = { admin: 'Administrator', faculty: 'Faculty', student: 'Student' };
+
+      function renderLoading() {
+        container.innerHTML = `<div class="card">${Utils.stateHTML({ type: 'loading', title: 'Loading profile…' })}</div>`;
+      }
+
+      function renderError(err) {
+        container.innerHTML = `<div class="card">${Utils.errorState(
+          Auth.friendlyError(err, 'Could not load profile.'),
+          'Retry',
+          'id="retryProfile"'
+        )}</div>`;
+        document.getElementById('retryProfile')?.addEventListener('click', loadProfile);
+      }
+
+      async function loadProfile() {
+        renderLoading();
+        try {
+          const user = Sidebar.getUser() || Auth.currentUser();
+          if (!user) {
+            container.innerHTML = `<div class="card">${Utils.emptyState('Not signed in', 'Please sign in to view your profile.')}</div>`;
+            return;
+          }
+
+          const uid = user.id || user.linkedId || '';
+          const profile = await db.collection('users').doc(uid).get();
+          if (!profile.exists) {
+            container.innerHTML = `<div class="card">${Utils.emptyState('Profile not found', 'Your user profile could not be found. Please contact the administration.')}</div>`;
+            return;
+          }
+          const p = { id: profile.id, ...(profile.data() || {}) };
+
+          // Enrich student with student record
+          let student = null;
+          if (p.role === 'student' && p.linkedId) {
+            const sdoc = await db.collection('students').doc(String(p.linkedId)).get();
+            if (sdoc.exists) student = { id: sdoc.id, ...(sdoc.data() || {}) };
+          }
+
+          const name = p.name || user.name || '—';
+          const email = p.email || user.email || '—';
+          const role = ROLE_LABEL[p.role] || p.role || '—';
+          const initials = Utils.initials(name);
+          const lastLogin = p.lastLogin ? Utils.formatDateTime(p.lastLogin) : '—';
+          const disabled = p.disabled === true ? '<span class="badge badge-danger">Disabled</span>' : '<span class="badge badge-success">Active</span>';
+          const createdAt = p.createdAt ? Utils.formatDateTime(p.createdAt) : '—';
+
+          const extraRows = [];
+          if (p.role === 'student' && student) {
+            extraRows.push(
+              `<div><dt>Student ID</dt><dd>${esc(student.studentId || '—')}</dd></div>`,
+              `<div><dt>Course</dt><dd>${esc(student.course || '—')}</dd></div>`,
+              `<div><dt>Semester</dt><dd>${esc(String(student.semester || '—'))}</dd></div>`,
+              `<div><dt>Gender</dt><dd>${esc(student.gender || '—')}</dd></div>`,
+              `<div><dt>Phone</dt><dd>${esc(student.phone ? Utils.formatPhone(student.phone) : '—')}</dd></div>`
+            );
+          } else if (p.role === 'faculty') {
+            extraRows.push(
+              `<div><dt>Faculty ID</dt><dd>${esc(p.linkedId || '—')}</dd></div>`,
+              `<div><dt>Department</dt><dd>${esc(p.department || '—')}</dd></div>`
+            );
+          }
+
+          container.innerHTML = `
+            <div class="page-heading">
+              <div>
+                <h1>My Profile</h1>
+                <p>Account details and security settings.</p>
+              </div>
+              <div class="dashboard-controls">
+                <button type="button" class="btn btn-primary btn-sm" onclick="ProfileModule.openPasswordModal()">
+                  ${Icons.get('key', 15)} Change password
+                </button>
+              </div>
+            </div>
+
+            <div class="card" style="max-width:640px; margin:0 auto;">
+              <div class="profile-hero">
+                <span class="avatar avatar-lg">${esc(initials)}</span>
+                <div>
+                  <h4>${esc(name)}</h4>
+                  <p>${esc(role)} • ${esc(email)}</p>
+                </div>
+              </div>
+              <dl class="detail-list">
+                <div><dt>Full name</dt><dd>${esc(name)}</dd></div>
+                <div><dt>Role</dt><dd>${esc(role)}</dd></div>
+                <div><dt>Email</dt><dd>${esc(email)}</dd></div>
+                <div><dt>Account status</dt><dd>${disabled}</dd></div>
+                ${extraRows.join('')}
+                <div><dt>Account created</dt><dd>${esc(createdAt)}</dd></div>
+                <div><dt>Last sign-in</dt><dd>${esc(lastLogin)}</dd></div>
+              </dl>
+            </div>
+
+            <div class="card mt-3" style="max-width:640px; margin:0 auto;">
+              <div class="card-header"><h3>Theme &amp; privacy</h3></div>
+              <div style="display:flex; align-items:center; justify-content:space-between; padding:12px 0;">
+                <span>Dark mode</span>
+                <button type="button" class="icon-btn" id="profileThemeBtn" aria-label="Toggle theme" title="Toggle theme">
+                  ${Icons.get(Utils.getTheme() === 'dark' ? 'sun' : 'moon', 18)}
+                </button>
+              </div>
+              <p class="small muted" style="margin:8px 0 0;">Theme preference is saved for your device.</p>
+              <p class="small muted" style="margin:16px 0 0;">Read our <a href="privacy.html">Privacy Policy</a> to understand how your data is handled.</p>
+            </div>
+          `;
+
+          document.getElementById('profileThemeBtn')?.addEventListener('click', () => {
+            Utils.toggleDarkMode();
+            const btn = document.getElementById('profileThemeBtn');
+            if (btn) btn.innerHTML = Icons.get(Utils.getTheme() === 'dark' ? 'sun' : 'moon', 18);
+          });
+        } catch (err) {
+          renderError(err);
+        }
+      }
+
+      const ProfileModule = {
+        openPasswordModal() {
+          const form = document.getElementById('profilePasswordForm');
+          const errEl = document.getElementById('pwdFormError');
+          if (!form) return;
+          form.reset();
+          if (errEl) errEl.textContent = '';
+          ['pwdCurrent', 'pwdNew', 'pwdConfirm'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) Utils.setFieldError(el, '');
+          });
+          Utils.openModal('profilePasswordModal');
+        },
+        init() {
+          const form = document.getElementById('profilePasswordForm');
+          const errEl = document.getElementById('pwdFormError');
+          if (form) {
+            form.addEventListener('submit', async (e) => {
+              e.preventDefault();
+              if (!errEl) return;
+              errEl.textContent = '';
+              ['pwdCurrent', 'pwdNew', 'pwdConfirm'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) Utils.setFieldError(el, '');
+              });
+              const cur = document.getElementById('pwdCurrent');
+              const nw = document.getElementById('pwdNew');
+              const cf = document.getElementById('pwdConfirm');
+              let ok = true;
+              if (!cur?.value) { Utils.setFieldError(cur, 'Enter your current password'); ok = false; }
+              if (!nw?.value || nw.value.length < 6) { Utils.setFieldError(nw, 'Use at least 6 characters'); ok = false; }
+              if (cf?.value !== nw?.value) { Utils.setFieldError(cf, 'Passwords do not match'); ok = false; }
+              if (!ok) return;
+              const btn = document.getElementById('pwdSubmit');
+              btn.disabled = true; btn.textContent = 'Updating…';
+              try {
+                await Auth.changePassword(cur.value, nw.value);
+                Utils.closeModal('profilePasswordModal');
+                Utils.showToast('Password updated successfully', 'success');
+              } catch (err) {
+                const msg = (err && err.code === 'auth/wrong-password') ? 'Current password is incorrect.' : (err.message || 'Could not update password');
+                errEl.textContent = msg;
+                btn.disabled = false; btn.textContent = 'Update password';
+              } finally {
+                btn.disabled = false;
+              }
+            });
+          }
+        }
+      };
+
+      window.ProfileModule = ProfileModule;
+
+      Auth.guard([]).then(user => {
+        if (!user) return;
+        Sidebar.init();
+        ProfileModule.init();
+        loadProfile();
+      });
+    })();
+  </script>
+</body>
+
+</html>

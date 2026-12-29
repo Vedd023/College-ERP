@@ -7,32 +7,20 @@
   <title>Exams | EduNexus ERP</title>
   <link rel="stylesheet" href="../assets/css/styles.css">
 </head>
-<body>
+<body data-auto-heading="false">
   <div class="app-layout">
-    <aside class="sidebar" id="sidebar"></aside>
     <div class="main-content">
-      <header class="topbar">
-        <div class="topbar-left"><button class="hamburger" id="hamburger">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-              <rect x="3" y="6" width="18" height="2.5"/>
-              <rect x="3" y="11" width="18" height="2.5"/>
-              <rect x="3" y="16" width="18" height="2.5"/>
-            </svg>
-          </button>
-<h1>Exam Schedule</h1></div>
-        <div class="topbar-right"></div>
-      </header>
       <main class="page-content">
         <div class="toolbar">
-          <div class="toolbar-left"><input type="text" class="search-input" id="searchExams" placeholder="Search exams..."></div>
-          <div class="toolbar-right" id="examActions">
-            <button class="btn btn-primary btn-sm" onclick="ExamsModule.openAddModal()">+ Schedule Exam</button>
+          <div class="toolbar-left"><input type="text" class="search-input" id="searchExams" placeholder="Search exams..." aria-label="Search exams"></div>
+          <div class="toolbar-right hidden" id="examActions">
+            <button type="button" class="btn btn-primary btn-sm" onclick="ExamsModule.openAddModal()">+ Schedule Exam</button>
           </div>
         </div>
         <div class="card">
           <div class="table-wrapper">
             <table id="examsTable">
-              <thead><tr><th>Subject</th><th>Exam Type</th><th>Date</th><th>Time</th><th>Room</th><th>Semester</th><th>Actions</th></tr></thead>
+              <thead><tr><th>Subject</th><th>Exam Type</th><th>Date</th><th>Time</th><th>Course</th><th>Semester</th><th>Room</th><th>Actions</th></tr></thead>
               <tbody id="examsTableBody"></tbody>
             </table>
           </div>
@@ -43,24 +31,24 @@
 
   <!-- Add/Edit Modal -->
   <div class="modal-overlay" id="examModal">
-    <div class="modal" style="max-width:480px">
+    <div class="modal" style="max-width:520px">
       <div class="modal-header">
         <h3 id="examModalTitle">Schedule Exam</h3>
-        <button class="modal-close" onclick="Utils.closeModal('examModal')">&times;</button>
+        <button class="modal-close" type="button" aria-label="Close" onclick="Utils.closeModal('examModal')">&times;</button>
       </div>
       <form id="examForm">
         <input type="hidden" name="id">
         <div class="form-row">
           <div class="form-group">
-            <label>Subject</label>
+            <label for="examSubjectSelect">Subject</label>
             <select name="subjectCode" id="examSubjectSelect" class="form-control" required>
               <option value="">Select</option>
             </select>
             <div class="form-error"></div>
           </div>
           <div class="form-group">
-            <label>Exam Type</label>
-            <select name="examType" class="form-control" required>
+            <label for="examTypeSelect">Exam Type</label>
+            <select name="examType" id="examTypeSelect" class="form-control" required>
               <option value="Mid-Term">Mid-Term</option>
               <option value="End-Term">End-Term</option>
               <option value="Quiz">Quiz</option>
@@ -71,41 +59,47 @@
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Date</label>
-            <input type="date" name="date" class="form-control" required>
+            <label for="examCourseSelect">Course</label>
+            <select name="course" id="examCourseSelect" class="form-control" required>
+              <option value="">Select Course</option>
+            </select>
             <div class="form-error"></div>
           </div>
           <div class="form-group">
-            <label>Time</label>
-            <input type="text" name="time" class="form-control" required placeholder="e.g. 10:00 AM">
+            <label for="examSemesterSelect">Semester</label>
+            <select name="semester" id="examSemesterSelect" class="form-control" required>
+              <option value="">Select</option>
+              <option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option>
+              <option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option>
+            </select>
             <div class="form-error"></div>
           </div>
         </div>
         <div class="form-row">
           <div class="form-group">
-            <label>Room</label>
-            <input type="text" name="room" class="form-control" placeholder="e.g. Hall A">
+            <label for="examDate">Date</label>
+            <input type="date" name="date" id="examDate" class="form-control" required>
+            <div class="form-error"></div>
           </div>
           <div class="form-group">
-            <label>Semester</label>
-            <select name="semester" class="form-control" required>
-              <option value="">Select</option>
-              <option value="1">1</option><option value="2">2</option><option value="3">3</option>
-              <option value="4">4</option><option value="5">5</option><option value="6">6</option>
-              <option value="7">7</option><option value="8">8</option>
-            </select>
+            <label for="examTime">Time</label>
+            <input type="text" name="time" id="examTime" class="form-control" required placeholder="e.g. 10:00 AM" maxlength="20">
             <div class="form-error"></div>
           </div>
         </div>
+        <div class="form-group">
+          <label for="examRoom">Room</label>
+          <input type="text" name="room" id="examRoom" class="form-control" placeholder="e.g. Hall A" maxlength="40">
+        </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" onclick="Utils.closeModal('examModal')">Cancel</button>
-          <button type="submit" class="btn btn-primary">Save</button>
+          <button type="submit" class="btn btn-primary" id="saveExamBtn">Save</button>
         </div>
       </form>
     </div>
   </div>
 
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
   <script src="../assets/js/firebase-config.js"></script>
@@ -114,15 +108,11 @@
   <script src="../assets/js/utils.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script src="../assets/js/sidebar.js"></script>
-  <script src="../data/seed.js"></script>
   <script src="../assets/js/exams.js"></script>
   <script>
-    seedData();
     Auth.guard([]).then(user => {
       if (user) { Sidebar.init(); ExamsModule.init(user); }
     });
   </script>
 </body>
 </html>
-
-
