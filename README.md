@@ -81,6 +81,19 @@ A full-featured, role-based **College ERP** built with vanilla HTML, CSS & JavaS
 - CSV export for financial reporting
 - Animated doughnut chart with dynamic center text on dashboard
 
+### 📢 Notices & Communication
+- Admin and faculty post notices to everyone, a course, or a semester
+- Students read notices relevant to their course/semester
+- Per-user read status tracking
+
+### 👤 Profile, Reports & Receipts
+- **Profile page** — account details, change password, theme toggle, privacy link
+- **Report card** — printable student report (attendance, marks, academic score, grades, fees)
+- **Fee receipt** — printable fee receipt with expected/collected/balance in ₹
+
+### 🔍 Global Search
+- Admin and faculty can search students, faculty, and courses from the top bar
+
 ### 🎨 Design & UX
 - **Light & Dark mode** with one-click toggle
 - **Glassmorphism** cards and top bar with backdrop blur
@@ -100,7 +113,7 @@ A full-featured, role-based **College ERP** built with vanilla HTML, CSS & JavaS
 | **Database** | Cloud Firestore (NoSQL, real-time) |
 | **Charts** | Chart.js v4 |
 | **Fonts** | Google Fonts — Inter, Bebas Neue, Outfit |
-| **Icons** | Emoji-based + inline SVG |
+| **Icons** | Inline SVG line-icon set (no emoji) |
 | **Hosting** | Static — deploy anywhere (Netlify, Vercel, Firebase Hosting, GitHub Pages) |
 
 ---
@@ -148,7 +161,7 @@ EduNexus-ERP/
 │   └── assignments.html        # Assignments
 │
 └── data/
-    └── seed.js                 # Demo data seeder for development
+    └── (empty — demo data seeder removed; seed via Admin UI)
 ```
 
 ---
@@ -233,6 +246,15 @@ npx serve .
 ## 🌗 Theme Support
 
 EduNexus supports **Light** and **Dark** modes with a single toggle button in the top bar. The theme preference persists across sessions using `localStorage`. All UI components adapt automatically via CSS custom properties.
+
+## 🧪 Testing
+
+See [`TESTING.md`](TESTING.md) for the complete Phase 7 sign-off checklist, including:
+
+- Button-by-button audit table per role (admin / faculty / student)
+- End-to-end test scenario (admin creates accounts → faculty marks attendance & posts assignment → student submits → faculty reviews → student sees result)
+- Data isolation test (student cannot read/modify another student's data, even from console)
+- Responsiveness tests at 360px, 768px and 1440px in both themes
 
 ---
 
