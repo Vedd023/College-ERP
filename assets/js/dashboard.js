@@ -350,10 +350,10 @@ const DashboardModule = (() => {
               <div class="grad-label">Fee status distribution</div>
               <canvas id="adminFeeDonut" style="width:100%; height:240px;"></canvas>
             </div>
-            <div style="display:flex; justify-content:space-between; padding-top:10px; font-size:0.78rem; color:var(--text-secondary); gap:16px;">
-              <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.paid};margin-right:6px;"></span>Paid ${paidCount}</div>
-              <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.partial};margin-right:6px;"></span>Partial ${partialCount}</div>
-              <div><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.unpaid};margin-right:6px;"></span>Unpaid ${unpaidCount}</div>
+            <div style="display:flex; justify-content:space-between; padding-top:8px; font-size:0.72rem; color:var(--text-secondary); gap:12px;">
+              <div style="display:flex; align-items:center; gap:5px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.paid};"></span>Paid ${paidCount}</div>
+              <div style="display:flex; align-items:center; gap:5px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.partial};"></span>Partial ${partialCount}</div>
+              <div style="display:flex; align-items:center; gap:5px;"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${CHART.unpaid};"></span>Unpaid ${unpaidCount}</div>
             </div>
           </div>
         </div>
