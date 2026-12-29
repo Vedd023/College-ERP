@@ -718,7 +718,7 @@ const DashboardModule = (() => {
       <div class="card mt-3" style="display:flex; gap:16px; flex-wrap:wrap;">
         <div style="flex:1; min-width:280px;">
           <div class="card-header"><h3>Monthly attendance</h3></div>
-          <canvas id="studentMonthChart" style="width:100%; height:220px;"></canvas>
+          <div style="position:relative; height:160px; width:100%;"><canvas id="studentMonthChart"></canvas></div>
         </div>
         <div style="flex:1; min-width:280px;">
           <div class="card-header"><h3>Average marks trend</h3></div>
