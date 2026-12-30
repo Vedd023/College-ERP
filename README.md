@@ -258,9 +258,7 @@ See [`TESTING.md`](TESTING.md) for the complete Phase 7 sign-off checklist, incl
 
 ---
 
-## 📄 License
 
----
 
 <div align="center">
 
