@@ -260,8 +260,6 @@ See [`TESTING.md`](TESTING.md) for the complete Phase 7 sign-off checklist, incl
 
 ## 📄 License
 
-This project is open source and available under the [MIT License](LICENSE).
-
 ---
 
 <div align="center">
